@@ -1,0 +1,27 @@
+/* Light theme default matching the supplied reference video, with optional dark mode */
+:root{color-scheme:light}
+body.dark{color-scheme:dark;--bg:#0f172a;--surface:#162033;--surface-2:#1e293b;--text:#e5edf9;--muted:#94a3b8;--line:#263449;--blue:#3b82f6;--blue-dark:#2563eb;--blue-soft:#1e3a5f;--green:#34d399;--green-soft:#10382e;--amber:#fbbf24;--amber-soft:#3d2f12;--red:#f87171;--shadow:0 8px 28px rgba(0,0,0,.28)}
+body.dark .sidebar,body.dark .topbar,body.dark .filters,body.dark .scholarship-card,body.dark .btn,body.dark .icon-btn,body.dark .chat-msg:not(.user){background:var(--surface);border-color:var(--line);color:var(--text)}
+body.dark .brand span:last-child,body.dark .crumb b,body.dark .scheme-name{color:var(--text)}
+body.dark .side-nav a{color:var(--muted)}
+body.dark .side-nav a:hover{background:#1e293b;color:var(--blue)}
+body.dark .side-nav a.active{background:var(--blue-soft);color:#93c5fd}
+body.dark .help-card{background:#172554;border-color:#1e3a8a}
+body.dark th{background:#1b273c;color:var(--muted)}
+body.dark td{border-bottom-color:var(--line)}
+body.dark .field input,body.dark .field select,body.dark .field textarea,body.dark .form-control,body.dark .chat-compose input{background:#0f172a;border-color:var(--line);color:var(--text)}
+body.dark .info-item,body.dark .chat-box{background:#111b2e;border-color:var(--line)}
+body.dark .detail-hero{background:linear-gradient(110deg,#172554,#162033);border-color:#1e3a8a}
+body.dark .scheme-logo{background:#1e3a5f;color:#93c5fd}
+body.dark .avatar{background:#1e3a5f;color:#93c5fd}
+body.dark .btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+body.dark .btn.soft{background:var(--blue-soft);border-color:var(--blue-soft);color:#93c5fd}
+body.dark .progress{background:#263449}
+body.dark .status{background:#263449;color:#cbd5e1}
+body.dark .status.green{background:var(--green-soft);color:var(--green)}
+body.dark .status.blue{background:var(--blue-soft);color:#93c5fd}
+body.dark .status.amber{background:var(--amber-soft);color:var(--amber)}
+body.dark .status.red{background:#3f1d24;color:var(--red)}
+body.dark .notice{background:#33260f;border-color:#5b4316;color:#fcd34d}
+body.dark .check-row{border-bottom-color:var(--line)}
+body.dark .card-actions{border-top-color:var(--line)}
