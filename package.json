@@ -2,9 +2,5 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",
     "dotenv": "^18.0.10"
-  },
-  "devDependencies": {
-    "@supabase/cli-windows-x64": "^3.8.0",
-    "supabase": "^3.8.0"
   }
 }
