@@ -25,3 +25,7 @@ body.dark .status.red{background:#3f1d24;color:var(--red)}
 body.dark .notice{background:#33260f;border-color:#5b4316;color:#fcd34d}
 body.dark .check-row{border-bottom-color:var(--line)}
 body.dark .card-actions{border-top-color:var(--line)}
+body.dark .alert.error{background:#3f1d24;border-color:#7f2936;color:#fca5a5}
+body.dark .alert.success{background:#10382e;border-color:#1e5d4c;color:#6ee7b7}
+body.dark .alert.info{background:#172554;border-color:#1e3a8a;color:#93c5fd}
+body.dark .btn.danger{color:#fca5a5;border-color:#7f2936}

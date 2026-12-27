@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+supabase/.env
+
+# Local config overrides (keep JavaScript/config.example.js)
+JavaScript/config.local.js
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.claude/
