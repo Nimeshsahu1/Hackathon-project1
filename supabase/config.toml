@@ -1,4 +1,8 @@
 project_id = "lsytspjeazjitbzldgsf"
 
 [functions.ai-assistant]
-verify_jwt = true
+# Platform JWT gateway verification is disabled to support asymmetric/ES256 JWTs
+# and modern sb_publishable_ API keys reliably.
+# Authentication is strictly enforced INSIDE supabase/functions/ai-assistant/index.ts
+# via supabase.auth.getUser(token) before any profile read or Gemini API call.
+verify_jwt = false

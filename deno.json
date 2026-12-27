@@ -1,8 +1,9 @@
 {
-  "functions": {
-    "ai-assistant": {
-      "entry": "supabase/functions/ai-assistant/index.ts",
-      "runtime": "deno1.20.3"
-    }
+  "tasks": {
+    "check:ai": "deno check supabase/functions/ai-assistant/index.ts",
+    "lint:ai": "deno lint supabase/functions/ai-assistant/index.ts"
+  },
+  "compilerOptions": {
+    "strict": true
   }
 }
