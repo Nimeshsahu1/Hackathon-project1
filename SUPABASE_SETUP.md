@@ -9,6 +9,7 @@ This guide walks through connecting **ScholarGuide AI** (static HTML/CSS/Vanilla
 1. Sign in at [supabase.com](https://supabase.com) and create a new project.
 2. Open **Project Settings → API** and note:
    - **Project URL** (`https://<project-ref>.supabase.co`)
+   - **Project Ref** (the short identifier before `.supabase.co`)
    - **Publishable / `anon` key** (safe for frontend browser use **only** because RLS is enabled)
 3. **Never** copy the `service_role` key into frontend JavaScript, HTML, or Git.
 
@@ -37,11 +38,14 @@ If you previously executed an older `schema.sql`:
 Because this is a static Vanilla JS application with no bundler, `.env` files are **not** loaded by the browser. Edit [`JavaScript/config.js`](JavaScript/config.js):
 
 ```js
-window.SCHOLARGUIDE_CONFIG = {
-  supabaseUrl: 'https://<your-project-ref>.supabase.co',
-  supabaseAnonKey: '<your-publishable-or-anon-key>',
-  aiEndpoint: '' // Optional: deployed Edge Function URL
-};
+// Your Supabase Project URL
+window.SUPABASE_URL = 'https://<your-project-ref>.supabase.co';
+
+// Your Supabase Anonymous Key
+window.SUPABASE_ANON_KEY = '<your-publishable-or-anon-key>';
+
+// AI Assistant Endpoint (empty string disables AI)
+window.aiEndpoint = ''; // Set to Edge Function URL after deployment
 ```
 
 > **Security note:** Frontend keys in `config.js` are visible to anyone visiting the website. Security is enforced on the server by **PostgreSQL Row Level Security (RLS)** and **private Storage policies**, not by hiding the anon key.
@@ -73,36 +77,104 @@ For local testing without email verification delays, you may temporarily toggle 
 
 ---
 
-## 6. Optional: Deploy Secure AI Assistant Edge Function
+## 6. Google Gemini AI Assistant Setup
 
-The frontend never holds an AI provider API key. To enable live responses in `ai-assistant.html`:
+The AI Assistant uses **Google Gemini API** via a secure Supabase Edge Function. This ensures your API key is never exposed to the frontend.
+
+### Step 1: Get a Google Gemini API Key
+
+1. Go to [Google AI Studio](https://aistudio.google.com/)
+2. Sign in with your Google account
+3. Click "Get API Key" and copy the key
+4. **Save this key securely** - it will only be shown once
+
+### Step 2: Install Supabase CLI (if not already installed)
 
 ```bash
-# Install Supabase CLI, login, and link your project
+# macOS/Linux
+curl -fsSL https://supabase.com/download/cli | sh
+
+# Windows (via Scoop)
+scoop install supabase
+
+# Or download from: https://supabase.com/docs/guides/functions
+```
+
+### Step 3: Login and Link Your Project
+
+```bash
 supabase login
 supabase link --project-ref <your-project-ref>
+```
 
-# Set server-side secrets
-supabase secrets set \
-  AI_API_KEY=<your-provider-key> \
-  AI_API_URL=https://api.openai.com/v1/chat/completions \
-  AI_MODEL=gpt-4o-mini \
-  ALLOWED_ORIGIN=http://localhost:5500
+### Step 4: Set Gemini API Key as a Supabase Secret
 
-# Deploy the Edge Function
+```bash
+supabase secrets set GEMINI_API_KEY=<your-gemini-api-key>
+```
+
+### Step 5: (Optional) Set the Gemini Model
+
+The Edge Function defaults to `gemini-2.0-flash`. To use a different model:
+
+```bash
+supabase secrets set AI_MODEL=gemini-2.0-flash
+# Other options: gemini-1.5-pro, gemini-1.5-flash
+```
+
+### Step 6: Set Allowed Origin for CORS
+
+For local development:
+```bash
+supabase secrets set ALLOWED_ORIGIN=http://localhost:5500
+```
+
+For production:
+```bash
+supabase secrets set ALLOWED_ORIGIN=https://<your-domain.com>
+```
+
+### Step 7: Deploy the Edge Function
+
+```bash
 supabase functions deploy ai-assistant
 ```
 
-Then set `aiEndpoint` in `JavaScript/config.js` to:
+After deployment, note the function URL in the output. It will look like:
 ```
 https://<your-project-ref>.supabase.co/functions/v1/ai-assistant
 ```
 
-If `aiEndpoint` is left blank, `ai-assistant.html` safely shows a configuration notice rather than generating fake AI responses.
+### Step 8: Configure `aiEndpoint` in `JavaScript/config.js`
+
+Edit `JavaScript/config.js` and set your `aiEndpoint`:
+
+```js
+window.aiEndpoint = 'https://<your-project-ref>.supabase.co/functions/v1/ai-assistant';
+```
+
+### Verification
+
+After deployment, test the endpoint:
+1. Sign in to your ScholarGuide AI application
+2. Navigate to the **AI Assistant** page
+3. The status should show **"Backend configured"** 
+4. Try asking: "What documents are commonly required for Indian scholarships?"
+5. You should receive a response from Gemini
 
 ---
 
-## 7. Run Locally
+## 7. Available Gemini Models
+
+| Model | Description |
+|-------|-------------|
+| `gemini-2.0-flash` | Current production model (recommended) |
+| `gemini-1.5-pro` | More reasoning capabilities, higher token limit |
+| `gemini-1.5-flash` | Faster, lower cost alternative |
+
+---
+
+## 8. Run Locally
 
 ES modules (`<script type="module">`) and Supabase Auth redirects require serving over HTTP (not `file://`):
 
@@ -112,14 +184,86 @@ python -m http.server 5500
 
 # Option B: Node.js
 npx serve -l 5500 .
+
+# Option C: VS Code Live Server extension
+# Option D: Supabase CLI
+supabase start
 ```
 
 Open `http://localhost:5500/index.html`.
 
 ---
 
-## 8. Deploy
+## 9. Deploy
 
 Because there is no build step, deploy the repository root to any static host (GitHub Pages, Netlify, Vercel, Cloudflare Pages).
 - Make sure `JavaScript/config.js` contains only your public Supabase URL and publishable/anon key.
 - Update Supabase **Site URL**, **Redirect URLs**, and Edge Function `ALLOWED_ORIGIN` to match your live HTTPS URL.
+
+---
+
+## 10. Security Best Practices
+
+### API Key Security
+- **NEVER** put `GEMINI_API_KEY` in frontend JavaScript, HTML, or config files
+- Always use Supabase Edge Functions to proxy AI requests
+- Store API keys as **secrets**, not environment variables
+
+### Supabase Security
+- RLS policies protect all database access
+- Storage bucket is private by default
+- Service role key is never exposed to the browser
+- Always use the `anon` key for frontend authentication
+
+### Development vs Production
+- Local `ALLOWED_ORIGIN` should be `http://localhost:5500` for development
+- Production `ALLOWED_ORIGIN` must be your live HTTPS domain
+- Update both `SUPABASE_URL` and `aiEndpoint` in `config.js` for production
+
+---
+
+## Troubleshooting
+
+### "AI backend is not configured"
+- Verify `aiEndpoint` is set in `JavaScript/config.js`
+- Check the Edge Function was deployed successfully
+- Ensure `ALLOWED_ORIGIN` matches your domain
+
+### "GEMINI_API_KEY secret is not configured"
+- Run `supabase secrets set GEMINI_API_KEY=<your-key>`
+- Verify the key was set: `supabase secrets list`
+- Redeploy the function: `supabase functions deploy ai-assistant`
+
+### "AI request failed (502)"
+- Check the Gemini API key is valid
+- Verify the model name is correct
+- Check function logs: `supabase functions logs ai-assistant`
+
+### "Invalid or expired session"
+- Sign out and sign back in
+- Clear browser localStorage for the site
+- Check `SUPABASE_ANON_KEY` is correct
+
+---
+
+## Quick Reference Commands
+
+```bash
+# Login and link
+supabase login
+supabase link --project-ref <your-project-ref>
+
+# Set secrets
+supabase secrets set GEMINI_API_KEY=your-key
+supabase secrets set AI_MODEL=gemini-2.0-flash
+supabase secrets set ALLOWED_ORIGIN=http://localhost:5500
+
+# Deploy function
+supabase functions deploy ai-assistant
+
+# View logs
+supabase functions logs ai-assistant
+
+# List secrets (redacted)
+supabase secrets list
+```

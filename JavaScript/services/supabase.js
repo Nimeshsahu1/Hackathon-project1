@@ -4,7 +4,8 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const cfg = window.SCHOLARGUIDE_CONFIG || {};
 const SUPABASE_URL = String(cfg.supabaseUrl || window.SUPABASE_URL || '').trim();
 const SUPABASE_ANON_KEY = String(cfg.supabaseAnonKey || window.SUPABASE_ANON_KEY || '').trim();
-export const AI_ENDPOINT = String(cfg.aiEndpoint || window.AI_ENDPOINT || '').trim();
+// Support both aiEndpoint and AI_ENDPOINT for flexibility
+export const AI_ENDPOINT = String(cfg.aiEndpoint || window.aiEndpoint || window.AI_ENDPOINT || '').trim();
 
 function isPlaceholder(val) {
   return !val || /^YOUR_/i.test(val) || /YOUR_PROJECT_REF/i.test(val) || /example-project-ref/i.test(val);

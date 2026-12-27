@@ -1,0 +1,6 @@
+[functions]
+entry_point = "supabase/functions/ai-assistant/index.ts"
+runtime = "deno1.20.3"
+
+[functions.ai-assistant]
+entry = "supabase/functions/ai-assistant/index.ts"

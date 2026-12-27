@@ -1,11 +1,12 @@
-// Optional Supabase Edge Function template for ScholarGuide AI Assistant.
+// Google Gemini AI Assistant Edge Function for ScholarGuide AI
+// Secure backend endpoint that calls Google Gemini API server-side.
+//
 // Deploy with: supabase functions deploy ai-assistant
 // Set secrets with:
-//   supabase secrets set AI_API_KEY=<your-provider-key>
-//   supabase secrets set AI_API_URL=https://api.openai.com/v1/chat/completions
-//   supabase secrets set AI_MODEL=gpt-4o-mini
+//   supabase secrets set GEMINI_API_KEY=<your-gemini-api-key>
+//   supabase secrets set AI_MODEL=gemini-2.0-flash (or gemini-1.5-pro, gemini-1.5-flash)
 //
-// NEVER expose AI_API_KEY in frontend JavaScript.
+// NEVER expose GEMINI_API_KEY in frontend JavaScript.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
@@ -33,17 +34,17 @@ Deno.serve(async (req: Request) => {
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL');
   const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY');
-  const aiApiKey = Deno.env.get('AI_API_KEY');
-  const aiApiUrl = Deno.env.get('AI_API_URL') || 'https://api.openai.com/v1/chat/completions';
-  const aiModel = Deno.env.get('AI_MODEL') || 'gpt-4o-mini';
+  const geminiApiKey = Deno.env.get('GEMINI_API_KEY');
+  const geminiModel = Deno.env.get('AI_MODEL') || 'gemini-2.0-flash';
 
   if (!supabaseUrl || !supabaseAnonKey) {
     return json({ error: 'Supabase environment variables are not configured on the function.' }, 500);
   }
-  if (!aiApiKey) {
-    return json({ error: 'AI_API_KEY secret is not configured on the server.' }, 503);
+  if (!geminiApiKey) {
+    return json({ error: 'GEMINI_API_KEY secret is not configured on the server.' }, 503);
   }
 
+  // Authenticate the user via Supabase
   const authHeader = req.headers.get('Authorization');
   if (!authHeader?.startsWith('Bearer ')) {
     return json({ error: 'Missing Authorization header.' }, 401);
@@ -52,11 +53,13 @@ Deno.serve(async (req: Request) => {
   const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     global: { headers: { Authorization: authHeader } }
   });
+
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) {
     return json({ error: 'Invalid or expired session.' }, 401);
   }
 
+  // Parse and validate the request body
   let prompt = '';
   try {
     const body = await req.json();
@@ -64,38 +67,82 @@ Deno.serve(async (req: Request) => {
   } catch {
     return json({ error: 'Invalid JSON request body.' }, 400);
   }
+
   if (!prompt || prompt.length > 1000) {
     return json({ error: 'Prompt must be between 1 and 1,000 characters.' }, 400);
   }
 
-  const aiResponse = await fetch(aiApiUrl, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${aiApiKey}`
-    },
-    body: JSON.stringify({
-      model: aiModel,
-      temperature: 0.3,
-      messages: [
-        {
-          role: 'system',
-          content: 'You are ScholarGuide AI, a concise helper for Indian students researching scholarships. Never invent specific scholarship deadlines, award amounts, or guaranteed eligibility decisions. Always advise users to confirm official provider guidelines.'
-        },
-        { role: 'user', content: prompt }
-      ]
-    })
-  });
+  // Call Google Gemini API
+  const geminiResponse = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent?key=${geminiApiKey}`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              {
+                text: `You are ScholarGuide AI, a concise helper for Indian students researching scholarships.
 
-  if (!aiResponse.ok) {
-    return json({ error: `Upstream AI provider error (${aiResponse.status}).` }, 502);
+Guidelines:
+- Provide helpful, accurate information about scholarships, eligibility, documents, and applications
+- Be concise but thorough (1-2 short paragraphs max)
+- Never invent specific scholarship deadlines, award amounts, or guaranteed eligibility decisions
+- Always advise users to verify information with official scholarship provider websites
+- If the question is about documents, list common documents required for Indian scholarships
+- If the question is about eligibility, explain general eligibility verification steps
+- If the question is about deadlines, suggest organization strategies
+- If the question is unrelated to scholarships or education, politely decline to answer
+
+Question: ${prompt}`
+              }
+            ]
+          }
+        ],
+        generationConfig: {
+          temperature: 0.3,
+          maxOutputTokens: 1000,
+          responseMimeType: 'text/plain'
+        }
+      })
+    }
+  );
+
+  if (!geminiResponse.ok) {
+    const errorText = await geminiResponse.text();
+    console.error('Gemini API error:', geminiResponse.status, errorText);
+    return json({
+      error: `AI provider error (${geminiResponse.status}). Please try again.`,
+      errorDetails: errorText.substring(0, 200)
+    }, 502);
   }
 
-  const data = await aiResponse.json();
-  const reply = data?.choices?.[0]?.message?.content?.trim();
+  const data = await geminiResponse.json();
+
+  // Parse Gemini response - handle different response formats
+  let reply = '';
+
+  if (data?.candidates?.[0]?.content?.parts?.[0]?.text) {
+    reply = data.candidates[0].content.parts[0].text.trim();
+  } else if (data?.candidates?.[0]?.content?.text) {
+    reply = data.candidates[0].content.text.trim();
+  } else if (data?.text) {
+    reply = data.text.trim();
+  }
+
   if (!reply) {
-    return json({ error: 'No response generated by AI provider.' }, 502);
+    return json({
+      error: 'No response generated by AI provider.',
+      rawResponse: JSON.stringify(data).substring(0, 500)
+    }, 502);
   }
+
+  // Clean up any extra whitespace from Gemini response
+  reply = reply.replace(/\n\s*\n/g, '\n\n').trim();
 
   return json({
     reply,
