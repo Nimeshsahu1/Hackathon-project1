@@ -31,4 +31,4 @@ window.SUPABASE_ANON_KEY = 'sb_publishable_u6fXM-X2Tc99OKx5jpCwVg_fY2IjDNp';
 // 3. Configure aiEndpoint below with your Supabase Edge Function URL
 //
 // Your Supabase Project URL + /functions/v1/ai-assistant
-window.aiEndpoint = ''; // e.g., 'https://<your-project-ref>.supabase.co/functions/v1/ai-assistant'
+window.aiEndpoint = 'https://lsytspjeazjitbzldgsf.supabase.co/functions/v1/ai-assistant'; // e.g., 'https://<your-project-ref>.supabase.co/functions/v1/ai-assistant'

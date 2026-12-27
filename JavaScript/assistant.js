@@ -1,20 +1,10 @@
-// AI Assistant Page Controller (authenticated; calls secure backend ONLY)
+
+ // AI Assistant Page Controller (authenticated; calls secure backend ONLY)
 import { fetchProfile } from './services/profile-service.js';
 import { isAIConfigured, askAssistant } from './services/ai-service.js';
 import {
-  $,
-  $$,
-  esc,
-  pageHead,
-  alertBox,
-  noticeBox,
-  setPage,
-  icon,
-  toast,
-  showConfirmModal,
-  requireAuth,
-  wireShellControls,
-  renderErrorState
+  $, $$, esc, pageHead, alertBox, noticeBox, setPage, icon, toast,
+  showConfirmModal, requireAuth, wireShellControls, renderErrorState
 } from './utils/ui.js';
 
 let conversationHistory = [];
@@ -38,14 +28,12 @@ function loadConversation() {
 
 function saveConversation() {
   try {
-    if (conversationHistory.length > 0) {
+    if (conversationHistory.length) {
       localStorage.setItem('sg_ai_conversation', JSON.stringify(conversationHistory.slice(-MAX_HISTORY)));
     } else {
       localStorage.removeItem('sg_ai_conversation');
     }
-  } catch {
-    // Ignore storage errors
-  }
+  } catch {}
 }
 
 function addToHistory(role, content) {
@@ -54,7 +42,6 @@ function addToHistory(role, content) {
   saveConversation();
 }
 
-// Safely escape HTML first, then apply lightweight markdown-like formatting (bold, bullets, paragraphs)
 function formatReplySafe(text) {
   const safe = esc(text);
   const lines = safe.split(/\r?\n/);
@@ -64,16 +51,10 @@ function formatReplySafe(text) {
   for (const rawLine of lines) {
     const line = rawLine.trim().replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
     if (/^[-•*]\s+/.test(line)) {
-      if (!inList) {
-        html += '<ul>';
-        inList = true;
-      }
+      if (!inList) { html += '<ul>'; inList = true; }
       html += `<li>${line.replace(/^[-•*]\s+/, '')}</li>`;
     } else {
-      if (inList) {
-        html += '</ul>';
-        inList = false;
-      }
+      if (inList) { html += '</ul>'; inList = false; }
       if (line) html += `<p>${line}</p>`;
     }
   }
@@ -129,11 +110,13 @@ async function loadAssistant() {
                 ? 'Connected securely to Google Gemini via Supabase Edge Function.'
                 : 'No server-side AI backend endpoint is configured yet.'}</p>
             </div>
-            <span class="status ${isAIConfigured ? 'green' : 'amber'}">${isAIConfigured ? '<span class="live-dot" aria-hidden="true"></span>' : icon('alert')} ${isAIConfigured ? 'Connected' : 'Not configured'}</span>
+            <span class="status ${isAIConfigured ? 'green' : 'amber'}">
+              ${isAIConfigured ? '<span class="live-dot" aria-hidden="true"></span> Connected' : icon('alert') + ' Not configured'}
+            </span>
           </div>
 
           ${!isAIConfigured
-            ? alertBox('AI Assistant is currently disabled because no backend endpoint is configured in JavaScript/config.js (aiEndpoint). Deploy supabase/functions/ai-assistant/index.ts with your Gemini API key stored as a server secret.', 'info')
+            ? alertBox('AI Assistant is disabled because no backend endpoint is configured in JavaScript/config.js (aiEndpoint). Deploy the Edge Function with your Gemini API key stored as a server secret.', 'info')
             : `<div style="margin-bottom:12px">${noticeBox('AI suggestions are for guidance only. Always verify eligibility rules, award amounts, and deadlines on official provider portals.')}</div>`}
 
           <div class="chat-box" id="chat" role="log" aria-live="polite">
@@ -198,9 +181,11 @@ async function loadAssistant() {
 
       addToHistory('user', prompt);
       chat.insertAdjacentHTML('beforeend', renderMessageRow('user', prompt, { userInitial }));
-      chat.insertAdjacentHTML('beforeend', `<div class="chat-row" id="ai-pending"><div class="chat-avatar">${icon('sparkles')}</div><div class="chat-msg"><div class="typing-dots" aria-label="Thinking"><span></span><span></span><span></span></div></div></div>`);
-      chat.scrollTop = chat.scrollHeight;
+      chat.insertAdjacentHTML('beforeend',
+        `<div class="chat-row" id="ai-pending"><div class="chat-avatar">${icon('sparkles')}</div><div class="chat-msg"><div class="typing-dots" aria-label="Thinking"><span></span><span></span><span></span></div></div></div>`
+      );
 
+      chat.scrollTop = chat.scrollHeight;
       sendBtn.disabled = true;
       input.disabled = true;
       input.value = '';
@@ -209,6 +194,7 @@ async function loadAssistant() {
         const res = await askAssistant(prompt);
         $('#ai-pending')?.remove();
         addToHistory('assistant', res.reply);
+
         const disclaimer = res.disclaimer || 'AI suggestion — verify with the official scholarship provider.';
         chat.insertAdjacentHTML('beforeend', renderMessageRow('assistant', res.reply, { userInitial, disclaimer }));
         toast('Response received', 'success');

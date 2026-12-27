@@ -1,6 +1,4 @@
-[functions]
-entry_point = "supabase/functions/ai-assistant/index.ts"
-runtime = "deno1.20.3"
+project_id = "lsytspjeazjitbzldgsf"
 
 [functions.ai-assistant]
-entry = "supabase/functions/ai-assistant/index.ts"
+verify_jwt = true

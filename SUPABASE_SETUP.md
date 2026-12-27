@@ -134,10 +134,26 @@ For production:
 supabase secrets set ALLOWED_ORIGIN=https://<your-domain.com>
 ```
 
-### Step 7: Deploy the Edge Function
+### Step 7: Verify Edge Function Entry Point
+
+Before deploying, verify the entry point configuration. The Edge Function uses:
+- Entry file: `supabase/functions/ai-assistant/index.ts`
+- This is a **standalone Deno module** that does NOT import from `backend/api/`
+
+Check configuration:
+```bash
+# Verify the function entry point
+head -20 supabase/functions/ai-assistant/index.ts
+```
+
+**Do NOT deploy `backend/api/index.ts`** - that is the Express/Fastify API router and requires `config.ts` and other local modules.
+
+### Step 8: Deploy the Edge Function
+
+Deploy the standalone Gemini AI Edge Function:
 
 ```bash
-supabase functions deploy ai-assistant
+supabase functions deploy ai-assistant --no-verify-jwt
 ```
 
 After deployment, note the function URL in the output. It will look like:
@@ -145,7 +161,22 @@ After deployment, note the function URL in the output. It will look like:
 https://<your-project-ref>.supabase.co/functions/v1/ai-assistant
 ```
 
-### Step 8: Configure `aiEndpoint` in `JavaScript/config.js`
+**Troubleshooting deployment errors:**
+
+If you see `Module not found config.ts at source/index.ts`:
+1. Verify `supabase/config.toml` has the correct entry point:
+   ```toml
+   [functions]
+   entry_point = "supabase/functions/ai-assistant/index.ts"
+   ```
+2. Ensure you're deploying `ai-assistant` function, NOT `backend/api`
+3. Delete any stale function deployments and redeploy:
+   ```bash
+   supabase functions delete ai-assistant --yes
+   supabase functions deploy ai-assistant --no-verify-jwt
+   ```
+
+### Step 9: Configure `aiEndpoint` in `JavaScript/config.js`
 
 Edit `JavaScript/config.js` and set your `aiEndpoint`:
 
@@ -164,7 +195,7 @@ After deployment, test the endpoint:
 
 ---
 
-## 7. Available Gemini Models
+## 11. Available Gemini Models
 
 | Model | Description |
 |-------|-------------|
@@ -174,7 +205,7 @@ After deployment, test the endpoint:
 
 ---
 
-## 8. Run Locally
+## 12. Run Locally
 
 ES modules (`<script type="module">`) and Supabase Auth redirects require serving over HTTP (not `file://`):
 
@@ -194,7 +225,7 @@ Open `http://localhost:5500/index.html`.
 
 ---
 
-## 9. Deploy
+## 13. Deploy
 
 Because there is no build step, deploy the repository root to any static host (GitHub Pages, Netlify, Vercel, Cloudflare Pages).
 - Make sure `JavaScript/config.js` contains only your public Supabase URL and publishable/anon key.
@@ -202,7 +233,7 @@ Because there is no build step, deploy the repository root to any static host (G
 
 ---
 
-## 10. Security Best Practices
+## 14. Security Best Practices
 
 ### API Key Security
 - **NEVER** put `GEMINI_API_KEY` in frontend JavaScript, HTML, or config files

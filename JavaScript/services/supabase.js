@@ -42,7 +42,7 @@ if (isPlaceholder(SUPABASE_URL) || isPlaceholder(SUPABASE_ANON_KEY)) {
 }
 
 export const supabase = client;
-export { isConfigured as isSupabaseConfigured };
+export { isConfigured as isSupabaseConfigured, SUPABASE_ANON_KEY };
 
 export function getConfigError() {
   return configError;

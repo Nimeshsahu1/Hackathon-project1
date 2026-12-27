@@ -1,6 +1,6 @@
 // AI Assistant Service — calls a secure server-side endpoint ONLY.
 // NEVER put AI provider API keys in frontend JavaScript.
-import { AI_ENDPOINT } from './supabase.js';
+import { AI_ENDPOINT, SUPABASE_ANON_KEY } from './supabase.js';
 import { getSession } from './auth-service.js';
 
 export const isAIConfigured = Boolean(AI_ENDPOINT && /^https?:\/\//i.test(AI_ENDPOINT));
@@ -21,14 +21,26 @@ export async function askAssistant(prompt) {
     throw new Error('Please sign in to use the AI Assistant.');
   }
 
-  const response = await fetch(AI_ENDPOINT, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${session.access_token}`
-    },
-    body: JSON.stringify({ prompt: message })
-  });
+  const headers = {
+    'Content-Type': 'application/json',
+    'Authorization': `Bearer ${session.access_token}`
+  };
+  if (SUPABASE_ANON_KEY) {
+    headers['apikey'] = SUPABASE_ANON_KEY;
+  }
+
+  let response;
+  try {
+    response = await fetch(AI_ENDPOINT, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ prompt: message })
+    });
+  } catch {
+    throw new Error(
+      'AI Edge Function tak connect nahi ho pa raha (network/CORS error ya function deploy nahi hua hai). Run: supabase functions deploy ai-assistant'
+    );
+  }
 
   let payload = {};
   try {
@@ -37,8 +49,14 @@ export async function askAssistant(prompt) {
     payload = {};
   }
 
+  if (response.status === 404 || payload.code === 'NOT_FOUND') {
+    throw new Error(
+      'Supabase Edge Function "ai-assistant" abhi deploy nahi hua hai (404 NOT_FOUND). Run: supabase functions deploy ai-assistant'
+    );
+  }
+
   if (!response.ok) {
-    throw new Error(payload.error || `AI request failed (${response.status}).`);
+    throw new Error(payload.error || payload.message || `AI request failed (${response.status}).`);
   }
 
   if (!payload.reply) {
