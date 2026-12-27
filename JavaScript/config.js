@@ -19,6 +19,16 @@ window.SUPABASE_URL = 'https://lsytspjeazjitbzldgsf.supabase.co';
 window.SUPABASE_ANON_KEY = 'sb_publishable_u6fXM-X2Tc99OKx5jpCwVg_fY2IjDNp';
 
 // =============================================================================
-// OPTIONAL: Set AI endpoint for AI Assistant feature
+// AI ASSISTANT ENDPOINT CONFIGURATION
 // =============================================================================
-// window.AI_ENDPOINT = 'https://<your-project-ref>.supabase.co/functions/v1/ai-assistant';
+// The AI Assistant uses Google Gemini API via a secure Supabase Edge Function.
+//
+// To enable the AI Assistant:
+// 1. Set your GEMINI_API_KEY as a Supabase secret:
+//    supabase secrets set GEMINI_API_KEY=<your-gemini-api-key>
+// 2. Deploy the Edge Function:
+//    supabase functions deploy ai-assistant
+// 3. Configure aiEndpoint below with your Supabase Edge Function URL
+//
+// Your Supabase Project URL + /functions/v1/ai-assistant
+window.aiEndpoint = ''; // e.g., 'https://<your-project-ref>.supabase.co/functions/v1/ai-assistant'
