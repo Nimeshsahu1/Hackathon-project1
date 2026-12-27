@@ -70,6 +70,7 @@ create table if not exists public.saved_scholarships (
   user_id uuid references public.profiles(user_id) on delete cascade not null,
   scholarship_id uuid references public.scholarships(scholarship_id) on delete cascade not null,
   created_at timestamp with time zone default timezone('utc'::text, now()) not null,
+  updated_at timestamp with time zone default timezone('utc'::text, now()) not null,
   constraint unique_user_scholarship unique (user_id, scholarship_id)
 );
 
@@ -97,7 +98,8 @@ create table if not exists public.documents (
   file_size bigint check (file_size is null or (file_size >= 0 and file_size <= 5242880)),
   verification_status text default 'Uploaded' not null check (verification_status in ('Uploaded', 'Verified', 'Rejected')),
   uploaded_at timestamp with time zone default timezone('utc'::text, now()) not null,
-  updated_at timestamp with time zone default timezone('utc'::text, now()) not null
+  updated_at timestamp with time zone default timezone('utc'::text, now()) not null,
+  scholarship_id uuid references public.scholarships(scholarship_id) on delete cascade
 );
 
 -- 6. USER SETTINGS TABLE
@@ -122,6 +124,7 @@ create index if not exists idx_applications_user on public.applications(user_id)
 create index if not exists idx_applications_scholarship on public.applications(scholarship_id);
 create index if not exists idx_applications_status on public.applications(application_status);
 create index if not exists idx_documents_user on public.documents(user_id);
+create index if not exists idx_documents_scholarship on public.documents(scholarship_id);
 
 -- updated_at triggers
 drop trigger if exists trg_profiles_updated_at on public.profiles;
@@ -147,6 +150,12 @@ create trigger trg_documents_updated_at
 drop trigger if exists trg_user_settings_updated_at on public.user_settings;
 create trigger trg_user_settings_updated_at
   before update on public.user_settings
+  for each row execute procedure public.set_updated_at();
+
+-- Saved scholarships: need trigger to maintain updated_at on updates
+drop trigger if exists trg_saved_scholarships_updated_at on public.saved_scholarships;
+create trigger trg_saved_scholarships_updated_at
+  before update on public.saved_scholarships
   for each row execute procedure public.set_updated_at();
 
 -- Prevent authenticated users from self-verifying documents or changing ownership/file_path

@@ -82,12 +82,11 @@ serve(async (req) => {
       .from("documents")
       .insert({
         user_id: user?.id,
-        scholarship_id: scholarshipId || null,
+        document_name: scholarshipId ? `Scholarship Doc (${scholarshipId})` : 'Document',
+        original_filename: file.name,
         file_path: filePath,
-        file_name: file.name,
         file_size: file.size,
         mime_type: file.type,
-        storage_path: filePath,
         uploaded_at: new Date().toISOString(),
       });
 
@@ -114,7 +113,7 @@ serve(async (req) => {
       .from("documents")
       .delete()
       .eq("user_id", user?.id)
-      .eq("storage_path", file_path);
+      .eq("file_path", file_path);
 
     if (error) {
       return new Response(

@@ -20,6 +20,25 @@ alter table public.documents
 alter table public.user_settings
   add column if not exists compact_view boolean default false not null;
 
+-- Add missing updated_at column to saved_scholarships (was missing in original schema)
+alter table public.saved_scholarships
+  add column if not exists updated_at timestamp with time zone default timezone('utc'::text, now()) not null;
+
+-- Add missing user_id column to saved_scholarships (was missing in original schema)
+alter table public.saved_scholarships
+  alter column user_id set not null;
+
+-- Add missing unique constraint on saved_scholarships(user_id, scholarship_id)
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint where conname = 'unique_user_scholarship'
+  ) then
+    alter table public.saved_scholarships
+      add constraint unique_user_scholarship unique (user_id, scholarship_id);
+  end if;
+end $$;
+
 -- Add unique constraint on scholarships(scholarship_name, provider) only if missing
 do $$
 begin

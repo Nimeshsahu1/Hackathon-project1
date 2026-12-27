@@ -26,7 +26,7 @@ serve(async (req) => {
     const { data, error } = await supabaseAdmin
       .from("profiles")
       .select("*")
-      .eq("id", userId)
+      .eq("user_id", userId)
       .single();
 
     if (error) {
@@ -46,15 +46,26 @@ serve(async (req) => {
     const body = await req.json();
     const { data: { user } } = await supabaseAdmin.auth.getUser(token);
 
+    // Build update payload from frontend profile fields
+    const updatePayload: Record<string, unknown> = {};
+    if (body.full_name !== undefined) updatePayload.full_name = body.full_name;
+    if (body.phone !== undefined) updatePayload.phone = body.phone;
+    if (body.date_of_birth !== undefined) updatePayload.date_of_birth = body.date_of_birth;
+    if (body.state !== undefined) updatePayload.state = body.state;
+    if (body.city !== undefined) updatePayload.city = body.city;
+    if (body.college !== undefined) updatePayload.college = body.college;
+    if (body.education_level !== undefined) updatePayload.education_level = body.education_level;
+    if (body.current_year !== undefined) updatePayload.current_year = body.current_year;
+    if (body.stream !== undefined) updatePayload.stream = body.stream;
+    if (body.category !== undefined) updatePayload.category = body.category;
+    if (body.annual_family_income !== undefined) updatePayload.annual_family_income = body.annual_family_income;
+    if (body.academic_marks !== undefined) updatePayload.academic_marks = body.academic_marks;
+    updatePayload.updated_at = new Date().toISOString();
+
     const { error } = await supabaseAdmin
       .from("profiles")
-      .update({
-        full_name: body.full_name,
-        bio: body.bio,
-        avatar_url: body.avatar_url,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", user?.id);
+      .update(updatePayload)
+      .eq("user_id", user?.id);
 
     if (error) {
       return new Response(

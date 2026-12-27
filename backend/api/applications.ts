@@ -54,8 +54,8 @@ serve(async (req) => {
       .insert({
         user_id: user?.id,
         scholarship_id: body.scholarship_id,
-        status: "pending",
-        submitted_at: new Date().toISOString(),
+        application_status: body.application_status || "Planning",
+        application_date: new Date().toISOString().split('T')[0],
       });
 
     if (error) {
@@ -78,9 +78,11 @@ serve(async (req) => {
     const { error } = await supabaseAdmin
       .from("applications")
       .update({
-        status: body.status,
+        application_status: body.application_status,
+        notes: body.notes,
         updated_at: new Date().toISOString(),
       })
+      .eq("application_id", body.application_id)
       .eq("user_id", user?.id);
 
     if (error) {
