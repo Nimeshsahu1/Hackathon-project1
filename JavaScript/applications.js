@@ -19,6 +19,7 @@ import {
   setPage,
   icon,
   showConfirmModal,
+  showInputModal,
   requireAuth,
   wireShellControls,
   renderErrorState
@@ -100,7 +101,7 @@ async function loadApplications() {
               return cnt ? `<button type="button" class="chip ${filterStatus === st ? 'active' : ''}" data-status-filter="${st}">${st} (${cnt})</button>` : '';
             }).join('')}
           </div>
-          <div class="table-wrap">
+          <div class="table-wrap mobile-cards">
             <table>
               <thead><tr><th>Scholarship</th><th>Status</th><th>Deadline</th><th>Note</th><th>Action</th></tr></thead>
               <tbody>
@@ -109,11 +110,11 @@ async function loadApplications() {
                       const rem = app.deadline ? daysUntil(app.deadline) : null;
                       const dueBadge = rem === null ? '' : rem < 0 ? ' <span class="status red">Past</span>' : rem <= 14 ? ` <span class="status red">${rem}d</span>` : rem <= 35 ? ` <span class="status amber">${rem}d</span>` : '';
                       return `<tr>
-                        <td class="scheme-name">
+                        <td class="scheme-name" data-label="Scholarship">
                           <a href="scholarship-details.html?id=${encodeURIComponent(app.scholarship_id)}" style="color:inherit">${esc(app.scholarship_name)}</a>
                           <span class="scheme-sub">${esc(app.provider || '')}</span>
                         </td>
-                        <td>
+                        <td data-label="Status">
                           <div class="row" style="gap:6px;flex-wrap:nowrap">
                             <span class="status ${statusTone(app.application_status)}" style="width:8px;height:8px;padding:0;border-radius:50%;flex-shrink:0" aria-hidden="true"></span>
                             <select class="form-control status-change" data-key="${esc(app.application_id)}" aria-label="Status for ${esc(app.scholarship_name)}" style="min-width:130px;padding:6px 8px;font-size:12px">
@@ -121,11 +122,11 @@ async function loadApplications() {
                             </select>
                           </div>
                         </td>
-                        <td>${esc(app.deadline || '—')}${dueBadge}</td>
-                        <td style="white-space:normal;max-width:260px">${esc(app.notes || '—')}</td>
-                        <td>
+                        <td data-label="Deadline">${esc(app.deadline || '—')}${dueBadge}</td>
+                        <td data-label="Note" style="white-space:normal;max-width:260px">${esc(app.notes || '—')}</td>
+                        <td data-label="Action">
                           <div class="row" style="gap:6px;flex-wrap:nowrap">
-                            <button type="button" class="btn small soft edit-note" data-key="${esc(app.application_id)}" title="Edit note">${icon('edit')}</button>
+                            <button type="button" class="btn small soft edit-note" data-key="${esc(app.application_id)}" title="Edit note">${icon('edit')} <span>Note</span></button>
                             <button type="button" class="btn small danger remove-app" data-key="${esc(app.application_id)}" data-name="${esc(app.scholarship_name)}">${icon('trash')} Remove</button>
                           </div>
                         </td>
@@ -195,7 +196,14 @@ async function loadApplications() {
           const id = btn.dataset.key;
           const target = applications.find(a => a.application_id === id);
           if (!target) return;
-          const updatedNote = window.prompt('Update personal note for ' + target.scholarship_name + ':', target.notes || '');
+          const updatedNote = await showInputModal({
+            title: 'Update personal note',
+            message: target.scholarship_name,
+            value: target.notes || '',
+            placeholder: 'e.g. Waiting for college bonafide certificate',
+            confirmText: 'Save note',
+            maxLength: 500
+          });
           if (updatedNote === null) return;
           btn.disabled = true;
           try {

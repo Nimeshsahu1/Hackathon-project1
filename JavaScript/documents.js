@@ -98,7 +98,7 @@ async function loadDocuments() {
             <div><h2>Your uploaded files</h2><p>Accessible only to your account via short-lived signed URLs.</p></div>
             <span class="status blue">${docs.length} file${docs.length === 1 ? '' : 's'}</span>
           </div>
-          <div class="table-wrap">
+          <div class="table-wrap mobile-cards">
             <table>
               <thead><tr><th>Document</th><th>File</th><th>Size</th><th>Status</th><th>Uploaded</th><th>Actions</th></tr></thead>
               <tbody>
@@ -106,12 +106,12 @@ async function loadDocuments() {
                   ? docs.map(d => {
                       const label = DOCUMENT_CHECKLIST.find(c => c.id === d.document_name)?.name || d.document_name;
                       return `<tr>
-                        <td class="scheme-name">${esc(label)}</td>
-                        <td>${esc(d.original_filename || d.file_path.split('/').pop())}</td>
-                        <td class="tabular">${formatBytes(d.file_size)}</td>
-                        <td>${statusBadge(d.verification_status)}</td>
-                        <td class="tabular">${esc(String(d.uploaded_at || '').split('T')[0] || '—')}</td>
-                        <td>
+                        <td class="scheme-name" data-label="Document">${esc(label)}</td>
+                        <td data-label="File" style="word-break:break-word">${esc(d.original_filename || d.file_path.split('/').pop())}</td>
+                        <td data-label="Size" class="tabular">${formatBytes(d.file_size)}</td>
+                        <td data-label="Status">${statusBadge(d.verification_status)}</td>
+                        <td data-label="Uploaded" class="tabular">${esc(String(d.uploaded_at || '').split('T')[0] || '—')}</td>
+                        <td data-label="Actions">
                           <div class="row" style="flex-wrap:nowrap">
                             <button type="button" class="btn small soft view-doc" data-path="${esc(d.file_path)}">${icon('eye')} View</button>
                             <button type="button" class="btn small danger delete-doc" data-id="${esc(d.document_id)}" data-label="${esc(label)}">${icon('trash')} Delete</button>

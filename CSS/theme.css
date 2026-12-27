@@ -316,3 +316,71 @@ body.dark .check-icon.purple {
   background: var(--purple-soft);
   color: var(--purple);
 }
+
+/* Dark mode parity for new components */
+body.dark .topbar.is-scrolled,
+body.dark .landing-nav.is-scrolled {
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.38);
+  border-bottom-color: var(--line);
+}
+
+body.dark .scroll-top-btn {
+  background: var(--surface);
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+
+body.dark .scroll-top-btn:hover {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+}
+
+body.dark .mobile-drawer {
+  background: var(--surface);
+  border-left-color: var(--line);
+}
+
+body.dark .drawer-links a {
+  color: var(--muted);
+}
+
+body.dark .drawer-links a:hover,
+body.dark .drawer-links a.active {
+  background: var(--blue-soft);
+  color: #93c5fd;
+}
+
+body.dark .journey-strip {
+  background: linear-gradient(125deg, #172554 0%, #162033 70%);
+  border-color: #1e3a8a;
+}
+
+body.dark .journey-step {
+  background: #111b2e;
+  border-color: var(--line);
+}
+
+body.dark .journey-step.is-done {
+  background: var(--green-soft);
+  border-color: var(--green-border);
+}
+
+body.dark .faq-item {
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+body.dark .faq-item[open] {
+  border-color: var(--blue-border);
+}
+
+body.dark .landing-mobile-menu {
+  background: var(--surface);
+  border-bottom-color: var(--line);
+}
+
+body.dark .table-wrap.mobile-cards tbody tr {
+  background: var(--surface);
+  border-color: var(--line);
+}

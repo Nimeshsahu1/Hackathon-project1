@@ -326,14 +326,67 @@
     .footer-links a:hover {
       color: var(--blue);
     }
+    .landing-nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .landing-mobile-btn {
+      display: none;
+    }
+    .landing-mobile-menu {
+      display: none;
+      position: fixed;
+      top: 64px;
+      left: 0;
+      right: 0;
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.14);
+      padding: 14px 18px 20px;
+      z-index: 29;
+      flex-direction: column;
+      gap: 6px;
+      animation: slideDown 0.22s var(--ease) both;
+    }
+    .landing-mobile-menu.is-open {
+      display: flex;
+    }
+    .landing-mobile-menu a {
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--text);
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+    }
+    .landing-mobile-menu a:hover {
+      background: var(--blue-soft);
+      color: var(--blue);
+    }
+    .landing-mobile-ctas {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
     @media (max-width: 960px) {
       .landing-hero {
         grid-template-columns: 1fr;
-        padding-top: 40px;
+        padding-top: 38px;
         gap: 28px;
       }
       .landing-nav .links {
         display: none;
+      }
+      .landing-mobile-btn {
+        display: inline-flex;
       }
       .hero-photo {
         height: 260px;
@@ -346,16 +399,42 @@
       .landing-nav {
         height: 64px;
         padding: 0 14px;
+        gap: 8px;
+      }
+      .landing-nav-actions .btn:not(.landing-mobile-btn) {
+        display: none;
       }
       .landing-wrap {
-        padding: 0 16px;
+        padding: 0 15px;
+      }
+      .landing-hero {
+        padding: 28px 0 32px;
+        gap: 24px;
+      }
+      .landing-hero h1 {
+        font-size: clamp(29px, 8vw, 38px);
+        letter-spacing: -1px;
+      }
+      .landing-hero p.lead {
+        font-size: 14.5px;
+      }
+      .landing-hero-ctas {
+        flex-direction: column;
+        align-items: stretch !important;
+      }
+      .landing-hero-ctas .btn {
+        width: 100%;
+      }
+      .trust-strip {
+        padding: 14px 16px;
+        gap: 10px 16px;
       }
       .landing-stats {
         grid-template-columns: 1fr;
         gap: 14px;
       }
       .section {
-        padding: 40px 0;
+        padding: 38px 0;
       }
       .hero-board {
         position: static;
@@ -365,19 +444,41 @@
         min-height: 0;
       }
       .hero-photo {
-        min-height: 220px;
-        height: 220px;
+        min-height: 210px;
+        height: 210px;
       }
       .hero-visual-scrim {
         display: none;
       }
       .cta-panel {
-        padding: 24px 20px;
+        padding: 24px 18px;
+      }
+      .cta-panel .row {
+        width: 100%;
+        flex-direction: column;
+      }
+      .cta-panel .row .btn {
+        width: 100%;
+      }
+      .footer-links {
+        gap: 14px;
+      }
+    }
+    @media (max-width: 380px) {
+      .landing-nav .brand span:last-child {
+        font-size: 15.5px;
+      }
+      .landing-mobile-ctas {
+        grid-template-columns: 1fr;
+      }
+      .grid-3, .grid-4 {
+        grid-template-columns: 1fr;
       }
     }
   </style>
 </head>
 <body>
+  <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
   <a class="skip-link" href="#main-content">Skip to content</a>
 
   <header class="landing-nav">
@@ -391,7 +492,7 @@
       <a href="#pathways" data-i18n="l_nav_types">Pathways</a>
       <a href="ai-assistant.html" data-i18n="l_nav_ai">AI Assistant</a>
     </nav>
-    <div class="row">
+    <div class="landing-nav-actions">
       <button type="button" class="lang-toggle" id="lang-toggle" aria-label="Switch to Hindi" title="Switch to Hindi (हिंदी)">
         <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>
         <span class="lang-code">हिं</span>
@@ -401,19 +502,35 @@
       </button>
       <a href="login.html" class="btn" data-i18n="l_login">Log in</a>
       <a href="signup.html" class="btn primary"><span data-i18n="l_start">Start exploring</span> <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+      <button type="button" class="icon-btn landing-mobile-btn" id="landing-menu-btn" aria-label="Toggle menu" aria-expanded="false" aria-controls="landing-mobile-menu">
+        <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
     </div>
   </header>
 
+  <nav class="landing-mobile-menu" id="landing-mobile-menu" aria-label="Mobile navigation">
+    <a href="#how" data-i18n="l_nav_how">How it works</a>
+    <a href="scholarships.html" data-i18n="l_nav_find">Find Scholarships</a>
+    <a href="#pathways" data-i18n="l_nav_types">Pathways</a>
+    <a href="eligibility.html" data-i18n="l_cta_check">Check eligibility</a>
+    <a href="ai-assistant.html" data-i18n="l_nav_ai">AI Assistant</a>
+    <div class="landing-mobile-ctas">
+      <a href="login.html" class="btn" data-i18n="l_login">Log in</a>
+      <a href="signup.html" class="btn primary" data-i18n="l_start">Start exploring</a>
+    </div>
+  </nav>
+
   <main class="landing-wrap" id="main-content">
-    <section class="landing-hero">
-      <div>
+    <section class="landing-hero" style="position:relative">
+      <div class="hero-ambient" style="right:-120px;top:-60px" aria-hidden="true"></div>
+      <div style="position:relative;z-index:1">
         <span class="status blue">
           <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.7 5.3a2 2 0 0 0 1.3 1.3L20 11.3l-5 1.7a2 2 0 0 0-1.3 1.3L12 19.6l-1.7-5.3a2 2 0 0 0-1.3-1.3L4 11.3l5-1.7a2 2 0 0 0 1.3-1.3Z"/></svg>
           <span data-i18n="l_badge">A clearer path to financial support</span>
         </span>
         <h1 data-i18n="l_hero_h1">Scholarship opportunities for Indian students, in one place.</h1>
         <p class="lead" data-i18n="l_hero_p">Discover relevant scholarships and government schemes, check eligibility transparently, organize documents privately, and track every application deadline from one calm student workspace.</p>
-        <div class="row" style="margin-top:24px;gap:12px">
+        <div class="row landing-hero-ctas" style="margin-top:24px;gap:12px">
           <a class="btn primary lg" href="scholarships.html">
             <span data-i18n="l_cta_explore">Explore scholarships</span>
             <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
@@ -423,13 +540,13 @@
         <p class="tiny muted" style="margin-top:16px" data-i18n="l_hero_note">English &amp; हिंदी supported · Always verify final rules on official provider portals.</p>
       </div>
 
-      <div class="hero-visual">
+      <div class="hero-visual" style="position:relative;z-index:1">
         <img class="hero-photo" src="Assets/images/hero-students.jpg" alt="Indian university students collaborating over a laptop and notebooks in a bright campus library" loading="eager">
         <div class="hero-visual-scrim"></div>
         <div class="hero-board">
           <div class="hero-board-head">
             <b>Your scholarship workspace</b>
-            <span class="status blue">Live preview</span>
+            <span class="status green"><span class="live-dot" aria-hidden="true"></span> Live preview</span>
           </div>
           <div class="hero-mini">
             <span class="check-icon"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.5-3.5"/></svg></span>
@@ -450,7 +567,7 @@
       </div>
     </section>
 
-    <div class="trust-strip" aria-label="Platform principles">
+    <div class="trust-strip reveal" aria-label="Platform principles">
       <span class="trust-item"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg><span data-i18n="l_trust1">Official source links</span></span>
       <span class="trust-item"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg><span data-i18n="l_trust2">Private RLS document vault</span></span>
       <span class="trust-item"><svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg><span data-i18n="l_trust3">English &amp; हिंदी interface</span></span>
@@ -463,7 +580,7 @@
       <div><strong data-i18n="l_stat3_k">Organise</strong><span data-i18n="l_stat3_v">Private document vault &amp; deadline tracker</span></div>
     </div>
 
-    <section class="section" id="pathways">
+    <section class="section reveal" id="pathways">
       <div class="eyebrow" data-i18n="l_path_eyebrow">Explore opportunities</div>
       <h2 data-i18n="l_path_h2">Three major scholarship pathways, unified.</h2>
       <p class="section-intro" data-i18n="l_path_p">Filter opportunities by provider type, study level, and eligibility criteria, then keep the ones that matter close at hand.</p>
@@ -516,7 +633,7 @@
       </div>
     </section>
 
-    <section class="section" id="how" style="padding-top:12px">
+    <section class="section reveal" id="how" style="padding-top:12px">
       <div class="eyebrow" data-i18n="l_how_eyebrow">Guided student journey</div>
       <h2 data-i18n="l_how_h2">From discovery to submission in four clear steps.</h2>
       <p class="section-intro" data-i18n="l_how_p">Every screen connects seamlessly so students never lose track of a rule, certificate, or deadline.</p>
@@ -545,7 +662,7 @@
       </div>
     </section>
 
-    <section class="section" style="padding-top:12px">
+    <section class="section reveal" style="padding-top:12px">
       <div class="eyebrow" data-i18n="l_feat_eyebrow">Inside the workspace</div>
       <h2 data-i18n="l_feat_h2">Built to make complex scheme rules simple.</h2>
       <p class="section-intro" data-i18n="l_feat_p">A structured toolkit designed for clarity, privacy, and zero guesswork.</p>
@@ -609,11 +726,11 @@
       </div>
     </section>
 
-    <section class="section" style="padding-top:10px">
+    <section class="section reveal" style="padding-top:10px">
       <div class="panel">
         <div class="eyebrow" data-i18n="l_faq_eyebrow">Good to know</div>
         <h2 style="margin-bottom:14px" data-i18n="l_faq_h2">Transparency &amp; verification first.</h2>
-        <div class="grid grid-3">
+        <div class="grid grid-3" style="margin-bottom:20px">
           <div class="info-item">
             <small>No fabricated claims</small>
             <b>Demo entries are clearly marked</b>
@@ -630,10 +747,24 @@
             <p class="tiny muted" style="margin:6px 0 0">Your profile, saved list, application notes, and uploaded files are isolated strictly to your authenticated account.</p>
           </div>
         </div>
+        <div class="faq-list" aria-label="Frequently asked questions">
+          <details class="faq-item">
+            <summary>Are the scholarships listed here guaranteed or official applications?<svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+            <div class="faq-body">No. ScholarGuide AI helps you discover, compare, and organize opportunities in one place. Entries marked <b>Demo entry</b> are illustrative samples. Always verify eligibility, award amounts, and closing dates directly on the official provider portal before applying.</div>
+          </details>
+          <details class="faq-item">
+            <summary>Who can see my uploaded certificates and income details?<svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+            <div class="faq-body">Only your signed-in account. Student profiles, saved lists, application notes, and private documents are protected by Supabase Authentication, PostgreSQL Row Level Security (RLS), and short-lived signed URLs.</div>
+          </details>
+          <details class="faq-item">
+            <summary>Can I browse scholarships without creating an account?<svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+            <div class="faq-body">Yes! Scholarship Discovery, Scholarship Overview, and the basic Eligibility Checker are publicly accessible. Create an account when you want to save scholarships, track deadlines, upload documents, or get personalized matches.</div>
+          </details>
+        </div>
       </div>
     </section>
 
-    <section class="section" style="padding-top:0">
+    <section class="section reveal" style="padding-top:0">
       <div class="cta-panel">
         <div>
           <div class="eyebrow" data-i18n="l_cta_eyebrow">Get started</div>
@@ -670,9 +801,14 @@
   <script type="module">
     import { getLang, setLang, applyStaticTranslations } from './JavaScript/utils/i18n.js';
     import { applyUiPreferences } from './JavaScript/utils/ui.js';
+    import { initScrollReveal, initTopbarScroll, initScrollProgress, initScrollTopButton } from './JavaScript/utils/motion.js';
 
     applyUiPreferences();
     applyStaticTranslations(getLang());
+    initScrollReveal();
+    initTopbarScroll();
+    initScrollProgress();
+    initScrollTopButton();
 
     const langBtn = document.getElementById('lang-toggle');
     if (langBtn) {
@@ -686,6 +822,24 @@
       themeBtn.addEventListener('click', () => {
         const next = document.body.classList.contains('dark') ? 'light' : 'dark';
         applyUiPreferences({ theme: next });
+      });
+    }
+
+    // Mobile hamburger menu
+    const menuBtn = document.getElementById('landing-menu-btn');
+    const mobileMenu = document.getElementById('landing-mobile-menu');
+    if (menuBtn && mobileMenu) {
+      const setOpen = open => {
+        mobileMenu.classList.toggle('is-open', open);
+        menuBtn.setAttribute('aria-expanded', String(open));
+      };
+      menuBtn.addEventListener('click', () => setOpen(!mobileMenu.classList.contains('is-open')));
+      mobileMenu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => setOpen(false)));
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') setOpen(false);
+      });
+      window.addEventListener('resize', () => {
+        if (window.innerWidth > 960) setOpen(false);
       });
     }
   </script>

@@ -129,7 +129,7 @@ async function loadAssistant() {
                 ? 'Connected securely to Google Gemini via Supabase Edge Function.'
                 : 'No server-side AI backend endpoint is configured yet.'}</p>
             </div>
-            <span class="status ${isAIConfigured ? 'green' : 'amber'}">${icon(isAIConfigured ? 'checkCircle' : 'alert')} ${isAIConfigured ? 'Connected' : 'Not configured'}</span>
+            <span class="status ${isAIConfigured ? 'green' : 'amber'}">${isAIConfigured ? '<span class="live-dot" aria-hidden="true"></span>' : icon('alert')} ${isAIConfigured ? 'Connected' : 'Not configured'}</span>
           </div>
 
           ${!isAIConfigured

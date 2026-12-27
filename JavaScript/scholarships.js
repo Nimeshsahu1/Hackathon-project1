@@ -63,23 +63,27 @@ async function loadScholarships() {
         }).join('')}
         ${canFilterMatches ? `<button type="button" class="chip" id="match-only-btn">${icon('checkCircle')} Eligible matches only</button>` : ''}
       </div>
-      <div class="filters">
-        <div class="field" style="flex:1.6">
+      <button type="button" class="btn small mobile-filter-toggle" id="mobile-filter-toggle" aria-expanded="false" aria-controls="filters-panel">
+        <span class="row" style="gap:6px">${icon('filter')} More filters &amp; sorting</span>
+        <span class="tiny muted" id="mobile-filter-state">Show</span>
+      </button>
+      <div class="filters mobile-collapsible is-collapsed" id="filters-panel">
+        <div class="field field-search-full" style="flex:1.6">
           <label for="search">Search scholarship</label>
           <div class="input-with-icon">
             ${icon('search')}
             <input id="search" placeholder="Search by name, provider, or stream">
           </div>
         </div>
-        <div class="field">
+        <div class="field filter-extra">
           <label for="type">Provider type</label>
           <select id="type"><option value="">All types</option>${SCHOLARSHIP_TYPES.map(t => `<option value="${t}" ${initialType === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
         </div>
-        <div class="field">
+        <div class="field filter-extra">
           <label for="level">Study level</label>
           <select id="level"><option value="">All levels</option>${levels.map(l => `<option value="${esc(l)}">${esc(l)}</option>`).join('')}</select>
         </div>
-        <div class="field">
+        <div class="field filter-extra">
           <label for="sort">Sort by</label>
           <select id="sort">
             <option value="deadline">Upcoming deadline</option>
@@ -87,7 +91,7 @@ async function loadScholarships() {
             ${canFilterMatches ? '<option value="match">Best profile match</option>' : ''}
           </select>
         </div>
-        <div class="row" style="align-self:end;gap:6px">
+        <div class="row filter-extra" style="align-self:end;gap:6px">
           <button type="button" class="btn ghost small" id="clear-filters" hidden>Clear</button>
           <button type="button" class="btn primary" id="filter-btn">${icon('filter')} Apply</button>
         </div>
@@ -214,6 +218,17 @@ async function loadScholarships() {
       onlyMatches = false;
       run();
     };
+
+    const mobileFilterBtn = $('#mobile-filter-toggle');
+    const filtersPanel = $('#filters-panel');
+    if (mobileFilterBtn && filtersPanel) {
+      mobileFilterBtn.onclick = () => {
+        const collapsed = filtersPanel.classList.toggle('is-collapsed');
+        mobileFilterBtn.setAttribute('aria-expanded', String(!collapsed));
+        const lbl = $('#mobile-filter-state');
+        if (lbl) lbl.textContent = collapsed ? 'Show' : 'Hide';
+      };
+    }
 
     $('#view-grid').onclick = () => { viewMode = 'grid'; run(); };
     $('#view-list').onclick = () => { viewMode = 'list'; run(); };

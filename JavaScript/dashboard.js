@@ -96,6 +96,11 @@ async function loadDashboard() {
     };
 
     const docPct = Math.round((preparedCount / DOCUMENT_CHECKLIST.length) * 100);
+    const step1Done = completion >= 60;
+    const step2Done = savedIds.size > 0 || matches.length > 0;
+    const step3Done = preparedCount > 0;
+    const step4Done = applications.length > 0;
+    const stepsDone = [step1Done, step2Done, step3Done, step4Done].filter(Boolean).length;
 
     setPage(
       pageHead(
@@ -103,7 +108,34 @@ async function loadDashboard() {
         'Here is a calm overview of your scholarship discovery, readiness, and upcoming deadlines.',
         `<a class="btn" href="eligibility.html">${icon('checkCircle')} Check eligibility</a><a class="btn primary" href="scholarships.html">${icon('plus')} Explore scholarships</a>`
       ) +
-      `<div class="grid grid-4">
+      `<section class="journey-strip" aria-label="Scholarship journey progress">
+        <div class="journey-head">
+          <div>
+            <b>Your scholarship journey</b>
+            <div class="tiny muted" style="margin-top:2px">${stepsDone === 4 ? 'All steps active — keep tracking deadlines before submission.' : 'Follow these 4 simple steps to stay organized and never miss a scheme.'}</div>
+          </div>
+          <span class="status ${stepsDone === 4 ? 'green' : 'blue'}">${stepsDone}/4 started</span>
+        </div>
+        <div class="journey-steps">
+          <a class="journey-step ${step1Done ? 'is-done' : ''}" href="profile.html">
+            <span class="journey-step-num">${step1Done ? icon('check') : '1'}</span>
+            <span><b>Build profile</b><small>${completion}% complete</small></span>
+          </a>
+          <a class="journey-step ${step2Done ? 'is-done' : ''}" href="scholarships.html">
+            <span class="journey-step-num">${step2Done ? icon('check') : '2'}</span>
+            <span><b>Discover schemes</b><small>${matches.length} matched · ${savedIds.size} saved</small></span>
+          </a>
+          <a class="journey-step ${step3Done ? 'is-done' : ''}" href="documents.html">
+            <span class="journey-step-num">${step3Done ? icon('check') : '3'}</span>
+            <span><b>Prepare docs</b><small>${preparedCount}/${DOCUMENT_CHECKLIST.length} uploaded</small></span>
+          </a>
+          <a class="journey-step ${step4Done ? 'is-done' : ''}" href="applications.html">
+            <span class="journey-step-num">${step4Done ? icon('check') : '4'}</span>
+            <span><b>Track applications</b><small>${applications.length} tracked</small></span>
+          </a>
+        </div>
+      </section>
+      <div class="grid grid-4">
         ${stat('Potential matches', matches.length, hasProfile ? 'Aligned with your profile' : 'Complete profile to match', 'target')}
         ${stat('Saved scholarships', savedIds.size, 'Opportunities bookmarked', 'heart', 'green', 'stat-saved-count')}
         ${stat('Applications tracked', applications.length, 'Across your workspace', 'tracker', 'purple')}
@@ -116,7 +148,7 @@ async function loadDashboard() {
             <div><h2>Scholarship discovery</h2><p>Jump straight into a funding category</p></div>
             <a class="btn small" href="scholarships.html">View all ${icon('arrowUpRight')}</a>
           </div>
-          <div class="grid grid-3">
+          <div class="grid grid-3 dashboard-cat-grid">
             <a class="cat-card" href="scholarships.html?type=Government">
               <span class="check-icon">${icon('landmark')}</span>
               <b>Government</b>

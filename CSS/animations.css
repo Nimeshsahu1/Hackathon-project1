@@ -1,8 +1,8 @@
-/* Purposeful, subtle motion honoring prefers-reduced-motion */
+/* High-craft, purposeful animations & micro-interactions honoring prefers-reduced-motion */
 @keyframes fadeUp {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
@@ -10,10 +10,15 @@
   }
 }
 
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 @keyframes pulseDot {
   0%, 80%, 100% {
     opacity: 0.3;
-    transform: scale(0.85);
+    transform: scale(0.82);
   }
   40% {
     opacity: 1;
@@ -21,10 +26,21 @@
   }
 }
 
+@keyframes livePing {
+  0% {
+    transform: scale(1);
+    opacity: 0.75;
+  }
+  75%, 100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
 @keyframes modalIn {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.98);
+    transform: translateY(12px) scale(0.97);
   }
   to {
     opacity: 1;
@@ -32,35 +48,139 @@
   }
 }
 
-@keyframes shimmer {
-  0% { background-position: -400px 0; }
-  100% { background-position: 400px 0; }
+@keyframes modalOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
 }
 
+@keyframes shimmer {
+  0% { background-position: -420px 0; }
+  100% { background-position: 420px 0; }
+}
+
+@keyframes floatGentle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes ambientDrift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(16px, -12px, 0) scale(1.04); }
+}
+
+@keyframes progressGrow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Entrance choreography */
 .panel,
 .stat-card,
-.scholarship-card {
-  animation: fadeUp 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+.scholarship-card,
+.detail-hero,
+.journey-strip {
+  animation: fadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .stat-card:nth-child(2) { animation-delay: 0.04s; }
 .stat-card:nth-child(3) { animation-delay: 0.08s; }
 .stat-card:nth-child(4) { animation-delay: 0.12s; }
 
-.scholarship-card:nth-child(2) { animation-delay: 0.04s; }
-.scholarship-card:nth-child(3) { animation-delay: 0.08s; }
-.scholarship-card:nth-child(4) { animation-delay: 0.12s; }
+.scholarship-card:nth-child(2) { animation-delay: 0.05s; }
+.scholarship-card:nth-child(3) { animation-delay: 0.1s; }
+.scholarship-card:nth-child(4) { animation-delay: 0.15s; }
 
+.chat-row {
+  animation: fadeUp 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Smooth scroll-reveal (powered by IntersectionObserver in motion.js) */
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.reveal-delay-1 { transition-delay: 0.07s; }
+.reveal-delay-2 { transition-delay: 0.14s; }
+.reveal-delay-3 { transition-delay: 0.21s; }
+.reveal-delay-4 { transition-delay: 0.28s; }
+
+/* Animated progress bar fill */
+.progress span {
+  transform-origin: left center;
+  animation: progressGrow 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+
+/* Subtle interactive icon lift */
+.stat-card:hover .stat-icon,
+.cat-card:hover .check-icon,
+.step-card:hover .check-icon,
+.feature-card:hover .check-icon {
+  transform: scale(1.08);
+}
+
+.stat-icon,
+.cat-card .check-icon,
+.step-card .check-icon,
+.feature-card .check-icon {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Subtle live status indicator dot */
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.live-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: currentColor;
+  animation: livePing 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+/* AI typing indicator */
 .typing-dots {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 2px 0;
+  padding: 3px 2px;
 }
 
 .typing-dots span {
-  width: 6px;
-  height: 6px;
+  width: 6.5px;
+  height: 6.5px;
   border-radius: 50%;
   background: var(--blue);
   animation: pulseDot 1.2s infinite ease-in-out;
@@ -69,23 +189,90 @@
 .typing-dots span:nth-child(2) { animation-delay: 0.15s; }
 .typing-dots span:nth-child(3) { animation-delay: 0.3s; }
 
+/* Shimmer skeleton loaders */
 .skeleton {
   border-radius: 8px;
-  background: linear-gradient(90deg, #edf1f7 25%, #f6f8fb 50%, #edf1f7 75%);
-  background-size: 800px 100%;
-  animation: shimmer 1.4s infinite linear;
+  background: linear-gradient(90deg, #edf1f7 25%, #f7f9fc 50%, #edf1f7 75%);
+  background-size: 840px 100%;
+  animation: shimmer 1.35s infinite linear;
 }
 
 body.dark .skeleton {
-  background: linear-gradient(90deg, #1b273c 25%, #24334d 50%, #1b273c 75%);
-  background-size: 800px 100%;
+  background: linear-gradient(90deg, #1b273c 25%, #263652 50%, #1b273c 75%);
+  background-size: 840px 100%;
 }
 
+.skel-line {
+  height: 12px;
+  margin-bottom: 10px;
+}
+
+.skel-line.lg { height: 22px; width: 42%; }
+.skel-line.md { width: 68%; }
+.skel-line.sm { width: 34%; margin-bottom: 0; }
+.skel-card {
+  height: 108px;
+  border-radius: var(--radius);
+}
+
+/* Modal exit state */
+.sg-modal-backdrop {
+  animation: fadeIn 0.2s ease both;
+}
+
+.sg-modal-backdrop.is-closing {
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.sg-modal-backdrop.is-closing .sg-modal {
+  animation: modalOut 0.18s ease both;
+}
+
+/* Floating hero accent & gentle card bob on desktop */
+.hero-ambient {
+  position: absolute;
+  width: 460px;
+  height: 460px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(36, 99, 235, 0.12) 0%, rgba(36, 99, 235, 0) 70%);
+  pointer-events: none;
+  z-index: 0;
+  animation: ambientDrift 12s ease-in-out infinite;
+}
+
+.hero-board {
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+}
+
+@media (hover: hover) {
+  .hero-visual:hover .hero-board {
+    transform: translateY(-3px);
+    box-shadow: 0 20px 42px rgba(24, 52, 108, 0.16);
+  }
+}
+
+/* Save heart pop feedback */
+@keyframes heartPop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.26); }
+  100% { transform: scale(1); }
+}
+
+.save-btn.is-saved .svg-icon {
+  animation: heartPop 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Respect reduced motion globally */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
   }
 }

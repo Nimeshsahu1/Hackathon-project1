@@ -5,8 +5,9 @@ import { fetchUserSettings, updateUserSettings } from '../services/profile-servi
 import { PROFILE_COMPLETION_FIELDS } from './constants.js';
 import { icon } from './icons.js';
 import { getLang, setLang, applyStaticTranslations, t } from './i18n.js';
+import { initScrollReveal, animateCounters, initTopbarScroll, initScrollTopButton } from './motion.js';
 
-export { icon, getLang, setLang, applyStaticTranslations, t };
+export { icon, getLang, setLang, applyStaticTranslations, t, initScrollReveal, animateCounters };
 
 export const $ = s => document.querySelector(s);
 export const $$ = s => [...document.querySelectorAll(s)];
@@ -79,10 +80,16 @@ export function showConfirmModal({ title, message, confirmText = 'Confirm', canc
       </div>`;
     document.body.appendChild(backdrop);
 
+    let closed = false;
     const cleanup = result => {
+      if (closed) return;
+      closed = true;
       document.removeEventListener('keydown', onKey);
-      backdrop.remove();
-      resolve(result);
+      backdrop.classList.add('is-closing');
+      setTimeout(() => {
+        backdrop.remove();
+        resolve(result);
+      }, 170);
     };
     const onKey = e => {
       if (e.key === 'Escape') cleanup(false);
@@ -95,6 +102,55 @@ export function showConfirmModal({ title, message, confirmText = 'Confirm', canc
     const okBtn = backdrop.querySelector('[data-modal-ok]');
     okBtn.onclick = () => cleanup(true);
     okBtn.focus();
+  });
+}
+
+export function showInputModal({ title, message, value = '', placeholder = '', confirmText = 'Save', cancelText = 'Cancel', maxLength = 500 } = {}) {
+  return new Promise(resolve => {
+    const backdrop = document.createElement('div');
+    backdrop.className = 'sg-modal-backdrop';
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.innerHTML = `
+      <form class="sg-modal" novalidate>
+        <h3>${esc(title || 'Edit note')}</h3>
+        ${message ? `<p style="margin-bottom:12px">${esc(message)}</p>` : ''}
+        <div class="field" style="min-width:0">
+          <textarea data-modal-input maxlength="${maxLength}" placeholder="${esc(placeholder)}" rows="3">${esc(value)}</textarea>
+        </div>
+        <div class="sg-modal-actions">
+          <button type="button" class="btn" data-modal-cancel>${esc(cancelText)}</button>
+          <button type="submit" class="btn primary" data-modal-ok>${esc(confirmText)}</button>
+        </div>
+      </form>`;
+    document.body.appendChild(backdrop);
+
+    const input = backdrop.querySelector('[data-modal-input]');
+    let closed = false;
+    const cleanup = result => {
+      if (closed) return;
+      closed = true;
+      document.removeEventListener('keydown', onKey);
+      backdrop.classList.add('is-closing');
+      setTimeout(() => {
+        backdrop.remove();
+        resolve(result);
+      }, 170);
+    };
+    const onKey = e => {
+      if (e.key === 'Escape') cleanup(null);
+    };
+    document.addEventListener('keydown', onKey);
+    backdrop.addEventListener('click', e => {
+      if (e.target === backdrop) cleanup(null);
+    });
+    backdrop.querySelector('[data-modal-cancel]').onclick = () => cleanup(null);
+    backdrop.querySelector('form').onsubmit = e => {
+      e.preventDefault();
+      cleanup(input.value);
+    };
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
   });
 }
 
@@ -132,7 +188,10 @@ export function emptyState(iconName, title, description, actionHtml = '') {
 
 export function setPage(html) {
   const el = $('#page-content');
-  if (el) el.innerHTML = html;
+  if (!el) return;
+  el.innerHTML = html;
+  initScrollReveal(el);
+  animateCounters(el);
 }
 
 export function alertBox(message, kind = 'error') {
@@ -236,6 +295,93 @@ export function wireShellControls(user, profile, onThemeChange) {
         toast(next === 'dark' ? 'Dark theme enabled' : 'Light theme enabled', 'info');
       }
     };
+  }
+
+  // Wire mobile bottom "More" button + slide-over navigation drawer (one-handed access to all 9 pages)
+  initTopbarScroll();
+  initScrollTopButton();
+
+  const sideNav = $('.side-nav');
+  if (sideNav && !$('#mobile-more-btn')) {
+    const moreBtn = document.createElement('button');
+    moreBtn.type = 'button';
+    moreBtn.id = 'mobile-more-btn';
+    moreBtn.className = 'mobile-more-tab mobile-only';
+    moreBtn.setAttribute('aria-label', 'Open full menu');
+    moreBtn.setAttribute('aria-expanded', 'false');
+    const currentHref = window.location.pathname.split('/').pop() || 'dashboard.html';
+    const isSecondaryActive = !['dashboard.html', 'scholarships.html', 'eligibility.html', 'ai-assistant.html'].includes(currentHref);
+    if (isSecondaryActive) moreBtn.classList.add('is-active');
+    moreBtn.innerHTML = `${icon('menu')}<span>More</span>`;
+    sideNav.appendChild(moreBtn);
+
+    const backdrop = document.createElement('div');
+    backdrop.className = 'drawer-backdrop';
+    backdrop.id = 'mobile-drawer-backdrop';
+
+    const drawer = document.createElement('aside');
+    drawer.className = 'mobile-drawer';
+    drawer.id = 'mobile-drawer';
+    drawer.setAttribute('aria-label', 'Full workspace menu');
+    drawer.setAttribute('aria-hidden', 'true');
+
+    const navLinksHtml = [...sideNav.querySelectorAll('a')].map(a => {
+      const active = a.classList.contains('active') ? ' class="active" aria-current="page"' : '';
+      const iconEl = a.querySelector('.nav-icon')?.innerHTML || '';
+      const labelEl = a.querySelector('span:last-child')?.textContent || '';
+      return `<a href="${esc(a.getAttribute('href'))}"${active}><span class="nav-icon">${iconEl}</span><span>${esc(labelEl)}</span></a>`;
+    }).join('');
+
+    drawer.innerHTML = `
+      <div class="drawer-head">
+        <a class="brand" href="index.html"><span class="brand-mark">S</span><span>ScholarGuide<span class="brand-ai">AI</span></span></a>
+        <button type="button" class="icon-btn" id="drawer-close-btn" aria-label="Close menu">${icon('x')}</button>
+      </div>
+      <div class="user-mini" style="padding:10px 10px 14px;border-bottom:1px solid var(--line);margin-bottom:10px">
+        <div class="avatar">${esc(initial)}</div>
+        <div><b>${esc(displayName)}</b><small>${esc(user ? (user.email || t('student_account')) : t('guest_account'))}</small></div>
+      </div>
+      <nav class="drawer-links" aria-label="All pages">${navLinksHtml}</nav>
+      <div class="drawer-footer">
+        <button type="button" class="btn small full" id="drawer-lang-btn">${icon('languages')} Switch Language (${getLang() === 'hi' ? 'EN' : 'हिंदी'})</button>
+        <button type="button" class="btn small full" id="drawer-theme-btn">${icon(document.body.classList.contains('dark') ? 'sun' : 'moon')} Toggle Theme</button>
+        <button type="button" class="btn ${user ? 'danger' : 'primary'} small full" id="drawer-auth-btn">${icon(user ? 'logout' : 'user')} ${esc(user ? t('sign_out', 'Sign out') : t('sign_in_cta', 'Log in / Sign up'))}</button>
+      </div>`;
+
+    document.body.appendChild(backdrop);
+    document.body.appendChild(drawer);
+
+    const setOpen = open => {
+      drawer.classList.toggle('is-open', open);
+      backdrop.classList.toggle('is-open', open);
+      drawer.setAttribute('aria-hidden', String(!open));
+      moreBtn.setAttribute('aria-expanded', String(open));
+      document.body.style.overflow = open ? 'hidden' : '';
+    };
+
+    moreBtn.onclick = () => setOpen(true);
+    backdrop.onclick = () => setOpen(false);
+    drawer.querySelector('#drawer-close-btn').onclick = () => setOpen(false);
+    drawer.querySelector('#drawer-lang-btn').onclick = () => {
+      const next = getLang() === 'hi' ? 'en' : 'hi';
+      setLang(next);
+      drawer.querySelector('#drawer-lang-btn').innerHTML = `${icon('languages')} Switch Language (${next === 'hi' ? 'EN' : 'हिंदी'})`;
+      toast(next === 'hi' ? 'भाषा हिंदी में बदली गई' : 'Language switched to English', 'info');
+    };
+    drawer.querySelector('#drawer-theme-btn').onclick = () => {
+      $('#theme-toggle')?.click();
+    };
+    drawer.querySelector('#drawer-auth-btn').onclick = async () => {
+      if (!user) {
+        window.location.href = 'login.html';
+        return;
+      }
+      setOpen(false);
+      $('#auth-action-btn')?.click();
+    };
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && drawer.classList.contains('is-open')) setOpen(false);
+    });
   }
 
   // Add sign-out or sign-in action button to sidebar bottom cleanly
