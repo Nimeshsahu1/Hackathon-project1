@@ -15,16 +15,20 @@ import {
   toast,
   pageHead,
   stat,
+  alertBox,
+  noticeBox,
   setPage,
+  icon,
+  showConfirmModal,
   requireAuth,
   wireShellControls,
   renderErrorState
 } from './utils/ui.js';
 
 function statusBadge(status) {
-  if (status === 'Verified') return '<span class="status green">Verified</span>';
-  if (status === 'Rejected') return '<span class="status red">Rejected</span>';
-  return '<span class="status blue">Uploaded (unverified)</span>';
+  if (status === 'Verified') return `<span class="status green">${icon('shield')} Verified</span>`;
+  if (status === 'Rejected') return `<span class="status red">${icon('alert')} Rejected</span>`;
+  return `<span class="status blue">${icon('lock')} Uploaded (unverified)</span>`;
 }
 
 async function loadDocuments() {
@@ -39,6 +43,7 @@ async function loadDocuments() {
     ]);
 
     wireShellControls(user, profile);
+    let checklistFilter = 'all';
 
     const render = () => {
       const uploadedTypes = new Set(docs.map(d => String(d.document_name || '').toLowerCase()));
@@ -46,16 +51,25 @@ async function loadDocuments() {
       const pending = DOCUMENT_CHECKLIST.length - completed;
       const pct = Math.round((completed / DOCUMENT_CHECKLIST.length) * 100);
 
+      const visibleChecklist = DOCUMENT_CHECKLIST.filter(item => {
+        const hasFile = uploadedTypes.has(item.id) || uploadedTypes.has(item.name.toLowerCase());
+        if (checklistFilter === 'uploaded') return hasFile;
+        if (checklistFilter === 'pending') return !hasFile;
+        return true;
+      });
+
       setPage(
-        pageHead('Document Checklist', 'Upload documents securely to your private Supabase Storage folder.') +
+        pageHead('Document Checklist', 'Prepare and store required certificates securely in your private Supabase Storage folder.') +
         `<div class="grid grid-3">
-          ${stat('Checklist items uploaded', completed, `of ${DOCUMENT_CHECKLIST.length} common documents`, '✓', 'green')}
-          ${stat('Still to upload', pending, 'Common items remaining', '▧', 'amber')}
-          ${stat('Checklist progress', `${pct}%`, `${docs.length} file${docs.length === 1 ? '' : 's'} stored privately`, '◴')}
+          ${stat('Checklist items uploaded', completed, `of ${DOCUMENT_CHECKLIST.length} common documents`, 'checkCircle', 'green')}
+          ${stat('Still to upload', pending, 'Common items remaining', 'document', 'amber')}
+          ${stat('Checklist readiness', `${pct}%`, `${docs.length} private file${docs.length === 1 ? '' : 's'} stored`, 'shield')}
         </div>
-        <section class="panel" style="margin-top:17px">
+
+        <section class="panel" style="margin-top:18px">
           <div class="panel-head">
-            <div><h2>Upload a document</h2><p>Private storage bucket (max 5 MB). Allowed types: PDF, JPG, PNG, WEBP.</p></div>
+            <div><h2>Upload a document</h2><p>Private bucket (max 5 MB). Allowed formats: PDF, JPG, PNG, WEBP.</p></div>
+            <span class="status green">${icon('lock')} Private RLS</span>
           </div>
           <div id="doc-feedback"></div>
           <form id="doc-upload-form" class="doc-upload-bar">
@@ -66,16 +80,22 @@ async function loadDocuments() {
               </select>
             </div>
             <div class="field">
-              <label for="doc-file">Select file</label>
-              <input id="doc-file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" required>
+              <label for="doc-file">File</label>
+              <label class="dropzone" id="doc-dropzone" for="doc-file">
+                <input id="doc-file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" required>
+                <div class="dropzone-icon">${icon('upload')}</div>
+                <b id="doc-file-label">Click to choose a file or drag &amp; drop</b>
+                <small id="doc-file-meta">PDF, JPG, PNG or WEBP · up to 5 MB</small>
+              </label>
             </div>
-            <button class="btn primary" id="doc-upload-btn" type="submit">↑ Upload document</button>
+            <button class="btn primary lg" id="doc-upload-btn" type="submit">${icon('upload')} Upload</button>
           </form>
-          <p class="tiny muted" style="margin-top:10px">Note: Uploading a document does <b>not</b> mark it as verified. Verification is performed only by an administrator.</p>
+          <div style="margin-top:14px">${noticeBox('Uploading a document stores it privately as <b>Unverified</b>. Official verification is performed only by a scheme administrator.')}</div>
         </section>
-        <section class="panel" style="margin-top:17px">
+
+        <section class="panel" style="margin-top:18px">
           <div class="panel-head">
-            <div><h2>Your uploaded files</h2><p>Accessible only to you via short-lived signed URLs.</p></div>
+            <div><h2>Your uploaded files</h2><p>Accessible only to your account via short-lived signed URLs.</p></div>
             <span class="status blue">${docs.length} file${docs.length === 1 ? '' : 's'}</span>
           </div>
           <div class="table-wrap">
@@ -88,57 +108,126 @@ async function loadDocuments() {
                       return `<tr>
                         <td class="scheme-name">${esc(label)}</td>
                         <td>${esc(d.original_filename || d.file_path.split('/').pop())}</td>
-                        <td>${formatBytes(d.file_size)}</td>
+                        <td class="tabular">${formatBytes(d.file_size)}</td>
                         <td>${statusBadge(d.verification_status)}</td>
-                        <td>${esc(String(d.uploaded_at || '').split('T')[0] || '—')}</td>
+                        <td class="tabular">${esc(String(d.uploaded_at || '').split('T')[0] || '—')}</td>
                         <td>
-                          <div class="row">
-                            <button class="btn small soft view-doc" data-path="${esc(d.file_path)}">View ↗</button>
-                            <button class="btn small danger delete-doc" data-id="${esc(d.document_id)}">Delete</button>
+                          <div class="row" style="flex-wrap:nowrap">
+                            <button type="button" class="btn small soft view-doc" data-path="${esc(d.file_path)}">${icon('eye')} View</button>
+                            <button type="button" class="btn small danger delete-doc" data-id="${esc(d.document_id)}" data-label="${esc(label)}">${icon('trash')} Delete</button>
                           </div>
                         </td>
                       </tr>`;
                     }).join('')
-                  : '<tr><td colspan="6" class="empty">No documents uploaded yet.</td></tr>'}
+                  : '<tr><td colspan="6" class="empty"><b>No documents uploaded yet</b><p>Use the uploader above to store your certificates privately.</p></td></tr>'}
               </tbody>
             </table>
           </div>
         </section>
-        <section class="panel" style="margin-top:17px">
+
+        <section class="panel" style="margin-top:18px">
           <div class="panel-head">
-            <div><h2>Common scholarship checklist</h2><p>Requirements vary by scheme. Check official provider notifications.</p></div>
+            <div><h2>Common scholarship checklist</h2><p>Requirements vary by scheme — always confirm on the official notification.</p></div>
             <span class="status blue">${completed}/${DOCUMENT_CHECKLIST.length} uploaded</span>
           </div>
-          ${DOCUMENT_CHECKLIST.map(item => {
-            const hasFile = uploadedTypes.has(item.id) || uploadedTypes.has(item.name.toLowerCase());
-            return `<div class="check-row">
-              <span class="status ${hasFile ? 'green' : 'amber'}">${hasFile ? '✓' : '•'}</span>
-              <span style="flex:1"><b>${esc(item.name)}</b><small>${esc(item.detail)}</small></span>
-              <span class="status ${hasFile ? 'blue' : 'amber'}">${hasFile ? 'Uploaded' : 'Pending'}</span>
-            </div>`;
-          }).join('')}
+          <div class="progress ${pct === 100 ? 'green' : ''}" style="margin-bottom:16px"><span style="width:${pct}%"></span></div>
+          <div class="chip-bar">
+            <button type="button" class="chip ${checklistFilter === 'all' ? 'active' : ''}" data-doc-filter="all">All (${DOCUMENT_CHECKLIST.length})</button>
+            <button type="button" class="chip ${checklistFilter === 'pending' ? 'active' : ''}" data-doc-filter="pending">Pending (${pending})</button>
+            <button type="button" class="chip ${checklistFilter === 'uploaded' ? 'active' : ''}" data-doc-filter="uploaded">Uploaded (${completed})</button>
+          </div>
+          <div>
+            ${visibleChecklist.length
+              ? visibleChecklist.map(item => {
+                  const hasFile = uploadedTypes.has(item.id) || uploadedTypes.has(item.name.toLowerCase());
+                  return `<div class="check-row">
+                    <span class="check-icon ${hasFile ? 'green' : 'amber'}" style="width:28px;height:28px">${icon(hasFile ? 'check' : 'clock')}</span>
+                    <span style="flex:1"><b>${esc(item.name)}</b><small>${esc(item.detail)}</small></span>
+                    ${hasFile
+                      ? `<span class="status green">Uploaded</span>`
+                      : `<button type="button" class="btn soft small quick-select-doc" data-doc-id="${esc(item.id)}">Select to upload</button>`}
+                  </div>`;
+                }).join('')
+              : '<div class="empty"><b>No items in this filter</b></div>'}
+          </div>
         </section>`
       );
+
+      // Checklist filter chips
+      $$('[data-doc-filter]').forEach(ch => {
+        ch.onclick = () => {
+          checklistFilter = ch.dataset.docFilter;
+          render();
+        };
+      });
+
+      // Quick select doc button scrolls to uploader
+      $$('.quick-select-doc').forEach(btn => {
+        btn.onclick = () => {
+          const sel = $('#doc-type');
+          if (sel) sel.value = btn.dataset.docId;
+          $('#doc-upload-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          toast('Document type selected — choose a file to upload', 'info');
+        };
+      });
+
+      // Drag and drop + live file preview
+      const dropzone = $('#doc-dropzone');
+      const fileInput = $('#doc-file');
+      const updateFileLabel = file => {
+        if (!file) return;
+        $('#doc-file-label').textContent = file.name;
+        $('#doc-file-meta').textContent = `${formatBytes(file.size)} · ${file.type || 'ready to upload'}`;
+      };
+      if (fileInput) {
+        fileInput.onchange = () => updateFileLabel(fileInput.files?.[0]);
+      }
+      if (dropzone) {
+        ['dragenter', 'dragover'].forEach(ev => {
+          dropzone.addEventListener(ev, e => {
+            e.preventDefault();
+            dropzone.classList.add('is-dragover');
+          });
+        });
+        ['dragleave', 'drop'].forEach(ev => {
+          dropzone.addEventListener(ev, e => {
+            e.preventDefault();
+            dropzone.classList.remove('is-dragover');
+          });
+        });
+        dropzone.addEventListener('drop', e => {
+          const droppedFile = e.dataTransfer?.files?.[0];
+          if (droppedFile && fileInput) {
+            const dt = new DataTransfer();
+            dt.items.add(droppedFile);
+            fileInput.files = dt.files;
+            updateFileLabel(droppedFile);
+          }
+        });
+      }
 
       $('#doc-upload-form').onsubmit = async e => {
         e.preventDefault();
         const feedback = $('#doc-feedback');
         const btn = $('#doc-upload-btn');
         const docType = $('#doc-type').value;
-        const fileInput = $('#doc-file');
-        const file = fileInput.files?.[0];
+        const file = $('#doc-file')?.files?.[0];
         feedback.innerHTML = '';
+        if (!file) {
+          feedback.innerHTML = alertBox('Please choose a file before uploading.', 'error');
+          return;
+        }
         btn.disabled = true;
         btn.textContent = 'Uploading…';
         try {
           const uploaded = await uploadDocument(user.id, file, docType);
           docs = [uploaded, ...docs];
           render();
-          toast('Document uploaded privately (awaiting verification)');
+          toast('Document uploaded privately (awaiting verification)', 'success');
         } catch (err) {
-          feedback.innerHTML = `<div class="alert error" role="alert">${esc(err.message)}</div>`;
+          feedback.innerHTML = alertBox(err.message || 'Upload failed.', 'error');
           btn.disabled = false;
-          btn.textContent = '↑ Upload document';
+          btn.innerHTML = `${icon('upload')} Upload`;
         }
       };
 
@@ -150,7 +239,7 @@ async function loadDocuments() {
             const url = await getSignedDocumentUrl(path, 300);
             window.open(url, '_blank', 'noopener,noreferrer');
           } catch (err) {
-            toast(err.message || 'Could not open document');
+            toast(err.message || 'Could not open document', 'error');
           } finally {
             btn.disabled = false;
           }
@@ -159,7 +248,14 @@ async function loadDocuments() {
 
       $$('.delete-doc').forEach(btn => {
         btn.onclick = async () => {
-          if (!confirm('Permanently delete this document from storage and your checklist?')) return;
+          const label = btn.dataset.label || 'this document';
+          const ok = await showConfirmModal({
+            title: 'Delete document permanently?',
+            message: `This will remove "${label}" from private storage and your checklist. This action cannot be undone.`,
+            confirmText: 'Delete',
+            danger: true
+          });
+          if (!ok) return;
           const id = btn.dataset.id;
           const record = docs.find(d => d.document_id === id);
           btn.disabled = true;
@@ -167,10 +263,10 @@ async function loadDocuments() {
             await deleteDocument(user.id, record);
             docs = docs.filter(d => d.document_id !== id);
             render();
-            toast('Document deleted');
+            toast('Document deleted', 'info');
           } catch (err) {
             btn.disabled = false;
-            toast(err.message || 'Failed to delete document');
+            toast(err.message || 'Failed to delete document', 'error');
           }
         };
       });

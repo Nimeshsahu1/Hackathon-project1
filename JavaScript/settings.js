@@ -6,7 +6,11 @@ import {
   esc,
   toast,
   pageHead,
+  alertBox,
   setPage,
+  icon,
+  getLang,
+  setLang,
   requireAuth,
   wireShellControls,
   applyUiPreferences,
@@ -31,37 +35,54 @@ async function loadSettings() {
       if (darkToggle) darkToggle.checked = nextTheme === 'dark';
     });
 
+    const displayName = (profile?.full_name || user.email || 'Student').trim();
+    const initials = (displayName[0] || 'S').toUpperCase();
+    const activeLang = getLang();
+
     setPage(
-      pageHead('Settings', 'Manage your workspace preferences and account security.') +
+      pageHead('Settings', 'Manage your workspace appearance, language, reminders, and account security.') +
       `<div id="settings-feedback"></div>
       <div class="grid grid-2">
         <section class="panel">
-          <h2>Appearance & preferences</h2>
-          <p class="muted tiny" style="margin:6px 0 15px">Preferences are saved in your Supabase account and synced across devices.</p>
-          <label class="check-row">
-            <input type="checkbox" id="dark-toggle" ${settings.theme === 'dark' ? 'checked' : ''}>
-            <span>Use dark workspace theme</span>
+          <div class="panel-head"><div><h2>Appearance &amp; preferences</h2><p>Synced securely across devices via Supabase.</p></div></div>
+          <label class="toggle-row">
+            <span><b>Dark workspace theme</b><small>Easy on the eyes during late-night scholarship research.</small></span>
+            <span class="switch"><input type="checkbox" id="dark-toggle" ${settings.theme === 'dark' ? 'checked' : ''}><span class="switch-track"></span></span>
           </label>
-          <label class="check-row">
-            <input type="checkbox" id="compact-toggle" ${settings.compact_view ? 'checked' : ''}>
-            <span>Use compact table spacing</span>
+          <label class="toggle-row">
+            <span><b>Compact table spacing</b><small>Fit more applications and documents on screen.</small></span>
+            <span class="switch"><input type="checkbox" id="compact-toggle" ${settings.compact_view ? 'checked' : ''}><span class="switch-track"></span></span>
           </label>
-          <label class="check-row">
-            <input type="checkbox" id="notify-toggle" ${settings.notification_preferences !== false ? 'checked' : ''}>
-            <span>Show in-app deadline reminder prompts</span>
+          <label class="toggle-row">
+            <span><b>Deadline reminder prompts</b><small>Show in-app alerts when saved deadlines are within 45 days.</small></span>
+            <span class="switch"><input type="checkbox" id="notify-toggle" ${settings.notification_preferences !== false ? 'checked' : ''}><span class="switch-track"></span></span>
           </label>
-          <div class="row" style="margin-top:16px">
-            <button class="btn primary" id="save-settings">Save preferences</button>
+          <div class="toggle-row" style="cursor:default">
+            <span><b>Interface language</b><small>Switch navigation and guidance between English and हिंदी.</small></span>
+            <select id="lang-select" class="form-control" style="width:auto;min-width:130px">
+              <option value="en" ${activeLang === 'en' ? 'selected' : ''}>English</option>
+              <option value="hi" ${activeLang === 'hi' ? 'selected' : ''}>हिंदी (Hindi)</option>
+            </select>
+          </div>
+          <div class="row" style="margin-top:18px">
+            <button type="button" class="btn primary" id="save-settings">${icon('check')} Save preferences</button>
           </div>
         </section>
+
         <section class="panel">
-          <h2>Account</h2>
-          <p class="muted tiny" style="margin:6px 0 15px">Signed in as <b>${esc(user.email || 'Student')}</b></p>
-          <div class="grid">
-            <button class="btn" id="send-reset-btn">Send password reset email</button>
-            <button class="btn danger" id="settings-logout-btn">Sign out of this device</button>
+          <div class="panel-head"><div><h2>Account &amp; security</h2><p>Manage your signed-in student session.</p></div></div>
+          <div class="info-item" style="display:flex;align-items:center;gap:12px;margin-bottom:18px">
+            <div class="avatar" style="width:42px;height:42px;font-size:16px">${esc(initials)}</div>
+            <div style="min-width:0">
+              <b style="margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(displayName)}</b>
+              <small>${esc(user.email || 'Student account')}</small>
+            </div>
           </div>
-          <p class="tiny muted" style="margin-top:14px">To delete your account and stored data permanently, contact your project administrator.</p>
+          <div class="grid">
+            <button type="button" class="btn" id="send-reset-btn">${icon('lock')} Send password reset email</button>
+            <button type="button" class="btn danger" id="settings-logout-btn">${icon('logout')} Sign out of this device</button>
+          </div>
+          <p class="tiny muted" style="margin-top:16px;line-height:1.55">Your data is isolated by PostgreSQL Row Level Security. To delete your account and stored documents permanently, contact your project administrator.</p>
         </section>
       </div>`
     );
@@ -73,9 +94,9 @@ async function loadSettings() {
       try {
         settings = await updateUserSettings(user.id, patch);
         applyUiPreferences(settings);
-        toast(successMsg);
+        toast(successMsg, 'success');
       } catch (err) {
-        feedback.innerHTML = `<div class="alert error" role="alert">${esc(err.message || 'Could not save settings.')}</div>`;
+        feedback.innerHTML = alertBox(err.message || 'Could not save settings.', 'error');
       }
     };
 
@@ -92,6 +113,11 @@ async function loadSettings() {
       savePrefs({ notification_preferences: e.target.checked }, e.target.checked ? 'Deadline reminders enabled' : 'Deadline reminders disabled');
     };
 
+    $('#lang-select').onchange = e => {
+      const next = setLang(e.target.value);
+      toast(next === 'hi' ? 'भाषा हिंदी में बदली गई' : 'Language switched to English', 'info');
+    };
+
     $('#save-settings').onclick = async () => {
       const btn = $('#save-settings');
       btn.disabled = true;
@@ -102,7 +128,7 @@ async function loadSettings() {
         notification_preferences: $('#notify-toggle').checked
       }, 'All settings saved to Supabase');
       btn.disabled = false;
-      btn.textContent = 'Save preferences';
+      btn.innerHTML = `${icon('check')} Save preferences`;
     };
 
     $('#send-reset-btn').onclick = async () => {
@@ -111,12 +137,12 @@ async function loadSettings() {
       btn.textContent = 'Sending…';
       try {
         await resetPassword(user.email);
-        feedback.innerHTML = '<div class="alert success">Password reset link sent to your email address.</div>';
+        feedback.innerHTML = alertBox('Password reset link sent to your email address.', 'success');
       } catch (err) {
-        feedback.innerHTML = `<div class="alert error">${esc(err.message || 'Could not send reset link.')}</div>`;
+        feedback.innerHTML = alertBox(err.message || 'Could not send reset link.', 'error');
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Send password reset email';
+        btn.innerHTML = `${icon('lock')} Send password reset email`;
       }
     };
 
@@ -129,8 +155,8 @@ async function loadSettings() {
         window.location.replace('login.html');
       } catch (err) {
         btn.disabled = false;
-        btn.textContent = 'Sign out of this device';
-        toast('Sign out failed: ' + err.message);
+        btn.innerHTML = `${icon('logout')} Sign out of this device`;
+        toast('Sign out failed: ' + err.message, 'error');
       }
     };
   } catch (err) {

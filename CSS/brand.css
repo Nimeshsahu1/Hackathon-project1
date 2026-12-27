@@ -1,2 +1,33 @@
-/* Brand tokens and component refinements */
-:root{--brand-blue:#2463eb;--brand-ink:#172033;--brand-muted:#788397}
+/* Brand tokens and subtle refinements preserving original ScholarGuide AI identity */
+:root {
+  --brand-blue: #2463eb;
+  --brand-blue-dark: #174bc2;
+  --brand-blue-soft: #edf4ff;
+  --brand-ink: #172033;
+  --brand-muted: #788397;
+  --brand-line: #e7ebf1;
+  --brand-green: #16845b;
+  --brand-amber: #a86613;
+  --brand-red: #c64a55;
+  --brand-purple: #7656c9;
+  --brand-purple-soft: #f3efff;
+}
+
+.brand-mark {
+  background: linear-gradient(135deg, #2463eb 0%, #1d4ed8 100%);
+  box-shadow: 0 4px 12px rgba(36, 99, 235, 0.25);
+}
+
+.brand-ai {
+  color: var(--blue);
+}
+
+::selection {
+  background: rgba(36, 99, 235, 0.16);
+  color: #172033;
+}
+
+body.dark ::selection {
+  background: rgba(59, 130, 246, 0.35);
+  color: #f8fafc;
+}

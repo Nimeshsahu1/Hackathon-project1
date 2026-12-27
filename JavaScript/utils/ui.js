@@ -3,6 +3,10 @@ import { isSupabaseConfigured, getConfigError } from '../services/supabase.js';
 import { getCurrentUser, signOut, onAuthStateChange } from '../services/auth-service.js';
 import { fetchUserSettings, updateUserSettings } from '../services/profile-service.js';
 import { PROFILE_COMPLETION_FIELDS } from './constants.js';
+import { icon } from './icons.js';
+import { getLang, setLang, applyStaticTranslations, t } from './i18n.js';
+
+export { icon, getLang, setLang, applyStaticTranslations, t };
 
 export const $ = s => document.querySelector(s);
 export const $$ = s => [...document.querySelectorAll(s)];
@@ -40,25 +44,90 @@ export function formatBytes(bytes) {
   return `${(n / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-export function toast(msg) {
-  let t = $('#toast');
-  if (!t) {
-    t = document.createElement('div');
-    t.id = 'toast';
-    document.body.append(t);
+export function toast(msg, kind = 'default') {
+  let el = $('#toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'toast';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    document.body.append(el);
   }
-  t.textContent = msg;
-  t.style.opacity = '1';
+  const iconName = kind === 'success' ? 'checkCircle' : kind === 'error' ? 'alert' : 'info';
+  el.className = kind !== 'default' ? `show ${kind}` : 'show';
+  el.innerHTML = `${icon(iconName)}<span>${esc(msg)}</span>`;
   clearTimeout(window.__toastTimer);
-  window.__toastTimer = setTimeout(() => { t.style.opacity = '0'; }, 2800);
+  window.__toastTimer = setTimeout(() => {
+    el.classList.remove('show');
+  }, 3200);
+}
+
+export function showConfirmModal({ title, message, confirmText = 'Confirm', cancelText = 'Cancel', danger = false } = {}) {
+  return new Promise(resolve => {
+    const backdrop = document.createElement('div');
+    backdrop.className = 'sg-modal-backdrop';
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.innerHTML = `
+      <div class="sg-modal">
+        <h3>${esc(title || 'Are you sure?')}</h3>
+        <p>${esc(message || '')}</p>
+        <div class="sg-modal-actions">
+          <button type="button" class="btn" data-modal-cancel>${esc(cancelText)}</button>
+          <button type="button" class="btn ${danger ? 'danger' : 'primary'}" data-modal-ok>${esc(confirmText)}</button>
+        </div>
+      </div>`;
+    document.body.appendChild(backdrop);
+
+    const cleanup = result => {
+      document.removeEventListener('keydown', onKey);
+      backdrop.remove();
+      resolve(result);
+    };
+    const onKey = e => {
+      if (e.key === 'Escape') cleanup(false);
+    };
+    document.addEventListener('keydown', onKey);
+    backdrop.addEventListener('click', e => {
+      if (e.target === backdrop) cleanup(false);
+    });
+    backdrop.querySelector('[data-modal-cancel]').onclick = () => cleanup(false);
+    const okBtn = backdrop.querySelector('[data-modal-ok]');
+    okBtn.onclick = () => cleanup(true);
+    okBtn.focus();
+  });
 }
 
 export function pageHead(title, desc, action = '') {
-  return `<div class="page-heading"><div><div class="eyebrow">Student workspace</div><h1>${esc(title)}</h1><p>${esc(desc)}</p></div>${action}</div>`;
+  return `<div class="page-heading">
+    <div>
+      <div class="eyebrow">${esc(t('eyebrow_workspace', 'Student workspace'))}</div>
+      <h1>${esc(title)}</h1>
+      <p>${esc(desc)}</p>
+    </div>
+    ${action ? `<div class="row">${action}</div>` : ''}
+  </div>`;
 }
 
-export function stat(label, value, sub, icon, cl = '') {
-  return `<div class="stat-card"><div><label>${esc(label)}</label><strong>${esc(value)}</strong><small>${esc(sub)}</small></div><div class="stat-icon ${esc(cl)}">${icon}</div></div>`;
+export function stat(label, value, sub, iconName, cl = '', id = '') {
+  const icoHtml = iconName && /^[a-zA-Z]+$/.test(iconName) ? icon(iconName) : esc(iconName || '');
+  return `<div class="stat-card">
+    <div>
+      <label>${esc(label)}</label>
+      <strong${id ? ` id="${esc(id)}"` : ''}>${esc(value)}</strong>
+      <small>${esc(sub)}</small>
+    </div>
+    <div class="stat-icon ${esc(cl)}">${icoHtml}</div>
+  </div>`;
+}
+
+export function emptyState(iconName, title, description, actionHtml = '') {
+  return `<div class="panel empty">
+    <div class="empty-icon">${icon(iconName)}</div>
+    <b>${esc(title)}</b>
+    <p>${esc(description)}</p>
+    ${actionHtml ? `<div style="margin-top:16px">${actionHtml}</div>` : ''}
+  </div>`;
 }
 
 export function setPage(html) {
@@ -67,7 +136,12 @@ export function setPage(html) {
 }
 
 export function alertBox(message, kind = 'error') {
-  return `<div class="alert ${esc(kind)}" role="alert">${esc(message)}</div>`;
+  const iconName = kind === 'success' ? 'checkCircle' : kind === 'info' ? 'info' : 'alert';
+  return `<div class="alert ${esc(kind)}" role="alert">${icon(iconName)}<span>${esc(message)}</span></div>`;
+}
+
+export function noticeBox(html) {
+  return `<div class="notice">${icon('info')}<span>${html}</span></div>`;
 }
 
 export function renderSetupNotice(title = 'Supabase configuration required') {
@@ -77,7 +151,7 @@ export function renderSetupNotice(title = 'Supabase configuration required') {
     `<div class="panel">
       ${alertBox(err, 'info')}
       <p class="muted tiny" style="margin:14px 0 10px">Steps to configure:</p>
-      <ol class="tiny muted" style="line-height:1.8;padding-left:18px;margin:0 0 14px">
+      <ol class="tiny muted" style="line-height:1.85;padding-left:20px;margin:0 0 16px">
         <li>Create a Supabase project and run <code>database/schema.sql</code>, <code>database/policies.sql</code>, and <code>database/seed.sql</code> in the SQL Editor.</li>
         <li>Copy your Project URL and publishable/anon key into <code>JavaScript/config.js</code> (never use <code>service_role</code>).</li>
         <li>Reload this page. See <code>SUPABASE_SETUP.md</code> for full instructions.</li>
@@ -92,7 +166,7 @@ export function renderErrorState(title, message, retryFn) {
     pageHead(title, 'Something went wrong while loading this page.') +
     `<div class="panel">
       ${alertBox(message || 'Unable to complete the request. Please try again.', 'error')}
-      ${retryFn ? '<button class="btn primary small" id="retry-btn" style="margin-top:12px">Try again</button>' : ''}
+      ${retryFn ? `<button class="btn primary small" id="retry-btn" style="margin-top:8px">${icon('refresh')} Try again</button>` : ''}
     </div>`
   );
   if (retryFn && $('#retry-btn')) $('#retry-btn').onclick = retryFn;
@@ -108,12 +182,15 @@ export function applyUiPreferences({ theme, compact_view } = {}) {
   document.body.classList.toggle('compact', activeCompact);
   const btn = $('#theme-toggle');
   if (btn) {
-    btn.textContent = activeTheme === 'dark' ? '☾' : '☼';
+    btn.innerHTML = icon(activeTheme === 'dark' ? 'moon' : 'sun');
     btn.title = activeTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+    btn.setAttribute('aria-label', btn.title);
   }
 }
 
 export function wireShellControls(user, profile, onThemeChange) {
+  applyStaticTranslations(getLang());
+
   const displayName = (profile?.full_name || user?.user_metadata?.full_name || user?.email || 'Guest').trim();
   const initial = (displayName[0] || 'S').toUpperCase();
 
@@ -127,10 +204,20 @@ export function wireShellControls(user, profile, onThemeChange) {
   });
 
   const sideRole = $('.user-mini small');
-  if (sideRole) sideRole.textContent = user ? (user.email || 'Student account') : 'Not signed in';
+  if (sideRole) sideRole.textContent = user ? (user.email || t('student_account')) : t('guest_account');
 
   const helpBtn = $('#help-btn');
   if (helpBtn) helpBtn.onclick = () => { window.location.href = 'ai-assistant.html'; };
+
+  // Language switcher (EN / हिंदी)
+  const langBtn = $('#lang-toggle');
+  if (langBtn) {
+    langBtn.onclick = () => {
+      const next = getLang() === 'hi' ? 'en' : 'hi';
+      setLang(next);
+      toast(next === 'hi' ? 'भाषा हिंदी में बदली गई' : 'Language switched to English', 'info');
+    };
+  }
 
   const themeBtn = $('#theme-toggle');
   if (themeBtn) {
@@ -141,12 +228,12 @@ export function wireShellControls(user, profile, onThemeChange) {
         try {
           await updateUserSettings(user.id, { theme: next });
           if (onThemeChange) onThemeChange(next);
-          toast(next === 'dark' ? 'Dark theme saved' : 'Light theme saved');
+          toast(next === 'dark' ? 'Dark theme saved' : 'Light theme saved', 'success');
         } catch (err) {
-          toast('Theme updated locally (could not sync: ' + err.message + ')');
+          toast('Theme updated locally (could not sync: ' + err.message + ')', 'error');
         }
       } else {
-        toast(next === 'dark' ? 'Dark theme enabled' : 'Light theme enabled');
+        toast(next === 'dark' ? 'Dark theme enabled' : 'Light theme enabled', 'info');
       }
     };
   }
@@ -163,7 +250,7 @@ export function wireShellControls(user, profile, onThemeChange) {
       sidebarBottom.appendChild(authAction);
     }
     if (user) {
-      authAction.textContent = 'Sign out';
+      authAction.innerHTML = `${icon('logout')}<span>${esc(t('sign_out', 'Sign out'))}</span>`;
       authAction.onclick = async () => {
         authAction.disabled = true;
         authAction.textContent = 'Signing out…';
@@ -172,19 +259,20 @@ export function wireShellControls(user, profile, onThemeChange) {
           window.location.href = 'login.html';
         } catch (err) {
           authAction.disabled = false;
-          authAction.textContent = 'Sign out';
-          toast('Sign out failed: ' + err.message);
+          authAction.innerHTML = `${icon('logout')}<span>${esc(t('sign_out', 'Sign out'))}</span>`;
+          toast('Sign out failed: ' + err.message, 'error');
         }
       };
     } else {
       authAction.href = 'login.html';
-      authAction.textContent = 'Log in / Sign up';
+      authAction.innerHTML = `${icon('user')}<span>${esc(t('sign_in_cta', 'Log in / Sign up'))}</span>`;
     }
   }
 }
 
 export async function requireAuth() {
   applyUiPreferences();
+  applyStaticTranslations(getLang());
   if (!isSupabaseConfigured) {
     wireShellControls(null, null);
     renderSetupNotice();
@@ -213,6 +301,7 @@ export async function requireAuth() {
 
 export async function optionalAuth() {
   applyUiPreferences();
+  applyStaticTranslations(getLang());
   if (!isSupabaseConfigured) {
     wireShellControls(null, null);
     renderSetupNotice();
@@ -261,14 +350,22 @@ export function evalEligibility(s, profile) {
   const pass = criteria.filter(c => c[2] === true).length;
   const fail = criteria.filter(c => c[2] === false).length;
   const unknown = criteria.filter(c => c[2] === null).length;
+  const total = criteria.length || 1;
+  const score = Math.round((pass / total) * 100);
   const status = fail > 0 ? 'mismatch' : unknown > 0 ? 'unknown' : 'match';
-  return { criteria, pass, fail, unknown, status };
+  return { criteria, pass, fail, unknown, total, score, status };
 }
 
 export function verificationBadge(status) {
-  if (status === 'Verified') return '<span class="status green">Verified</span>';
-  if (status === 'Demo') return '<span class="status amber">Demo entry</span>';
+  if (status === 'Verified') return `<span class="status green">${icon('shield')} Verified</span>`;
+  if (status === 'Demo') return `<span class="status amber">${icon('info')} Demo entry</span>`;
   return '<span class="status">Unverified</span>';
+}
+
+export function logoToneForType(type) {
+  if (type === 'Private') return 'green';
+  if (type === 'International') return 'amber';
+  return '';
 }
 
 export function scholarshipCard(s, { isSaved = false, profile = null, showEligibility = true } = {}) {
@@ -277,42 +374,51 @@ export function scholarshipCard(s, { isSaved = false, profile = null, showEligib
   const res = evalEligibility(s, profile);
   const hasProf = hasEligibilityProfile(profile);
   const eligBadge = !hasProf
-    ? '<span class="status amber">Complete profile</span>'
+    ? `<span class="status amber">${icon('user')} Complete profile</span>`
     : res.status === 'match'
-      ? '<span class="status green">Potential match</span>'
+      ? `<span class="status green">${icon('checkCircle')} Potential match</span>`
       : res.status === 'unknown'
-        ? '<span class="status blue">More info needed</span>'
-        : '<span class="status amber">Review criteria</span>';
+        ? `<span class="status blue">${icon('help')} More info needed</span>`
+        : `<span class="status amber">${icon('warning')} Review criteria</span>`;
   const remaining = daysUntil(s.deadline);
-  const dueText = remaining >= 0 ? `${remaining} days left` : 'Deadline passed';
-  const dueClass = remaining >= 0 ? 'blue' : 'red';
+  const dueText = remaining < 0 ? 'Deadline passed' : remaining === 0 ? 'Closes today' : remaining === 1 ? '1 day left' : `${remaining} days left`;
+  const dueClass = remaining < 0 ? 'red' : remaining <= 14 ? 'red' : remaining <= 35 ? 'amber' : 'blue';
   const logoChar = (s.provider || s.scholarship_name || '?')[0].toUpperCase();
+  const tone = logoToneForType(s.scholarship_type);
+  const progressClass = res.status === 'match' ? 'green' : res.status === 'unknown' ? '' : 'amber';
 
   return `<article class="scholarship-card">
     <div class="scholarship-top">
-      <div style="display:flex;gap:11px;min-width:0">
-        <div class="scheme-logo">${esc(logoChar)}</div>
+      <div style="display:flex;gap:12px;min-width:0;align-items:flex-start">
+        <div class="scheme-logo ${tone}">${esc(logoChar)}</div>
         <div style="min-width:0">
           <h3>${esc(s.scholarship_name)}</h3>
           <div class="org">${esc(s.provider)} · ${esc(s.scholarship_type)}</div>
         </div>
       </div>
-      <button class="icon-btn save-btn" data-save="${esc(sid)}" title="${isSaved ? 'Remove from saved' : 'Save scholarship'}" aria-label="${isSaved ? 'Remove from saved' : 'Save scholarship'}">${isSaved ? '♥' : '♡'}</button>
+      <button class="icon-btn save-btn ${isSaved ? 'is-saved' : ''}" data-save="${esc(sid)}" title="${isSaved ? 'Remove from saved' : 'Save scholarship'}" aria-label="${isSaved ? 'Remove from saved' : 'Save scholarship'}" aria-pressed="${isSaved ? 'true' : 'false'}">${icon(isSaved ? 'heartFilled' : 'heart')}</button>
     </div>
-    <div><div class="amount">${money(s.scholarship_amount)}<small>${s.verification_status === 'Verified' ? 'Award amount' : 'Illustrative award amount'}</small></div></div>
+    <div class="amount-row">
+      <div class="amount">${money(s.scholarship_amount)}<small>${s.verification_status === 'Verified' ? 'Award amount' : 'Illustrative award amount'}</small></div>
+      ${hasProf && showEligibility ? `
+        <div class="match-meter">
+          <small>${res.pass}/${res.total} criteria matched</small>
+          <div class="progress ${progressClass}"><span style="width:${res.score}%"></span></div>
+        </div>` : ''}
+    </div>
     <div class="card-meta">
-      <span>◷ Deadline: ${esc(s.deadline)}</span>
-      <span>▣ ${esc(s.education_level)}</span>
-      <span>⌁ ${esc(s.basis || s.stream || s.scholarship_type)}</span>
+      <span>${icon('calendar')} Deadline: ${esc(s.deadline)}</span>
+      <span>${icon('graduation')} ${esc(s.education_level)}</span>
+      <span>${icon('award')} ${esc(s.basis || s.stream || s.scholarship_type)}</span>
     </div>
     <div class="row">
       ${showEligibility ? eligBadge : ''}
       ${verificationBadge(s.verification_status)}
-      <span class="status ${dueClass}">${dueText}</span>
+      <span class="status ${dueClass}">${icon('clock')} ${dueText}</span>
     </div>
     <div class="card-actions">
       <a class="btn soft" href="scholarship-details.html?id=${hrefId}">View details</a>
-      <a class="btn primary" href="eligibility.html?id=${hrefId}">Check eligibility</a>
+      <a class="btn primary" href="eligibility.html?id=${hrefId}">Check eligibility ${icon('arrowRight')}</a>
     </div>
   </article>`;
 }

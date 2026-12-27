@@ -8,11 +8,11 @@ import {
   getCurrentUser,
   onAuthStateChange
 } from './services/auth-service.js';
-import { $, esc, applyUiPreferences } from './utils/ui.js';
+import { $, $$, icon, alertBox, applyUiPreferences } from './utils/ui.js';
 
 function showMessage(container, text, kind = 'error') {
   if (!container) return;
-  container.innerHTML = text ? `<div class="alert ${esc(kind)}" role="alert">${esc(text)}</div>` : '';
+  container.innerHTML = text ? alertBox(text, kind) : '';
 }
 
 function getSafeNextUrl() {
@@ -26,6 +26,30 @@ function getSafeNextUrl() {
 
 document.addEventListener('DOMContentLoaded', async () => {
   applyUiPreferences();
+
+  // Wire theme toggle on auth pages
+  const themeBtn = $('#theme-toggle');
+  if (themeBtn) {
+    themeBtn.onclick = () => {
+      const next = document.body.classList.contains('dark') ? 'light' : 'dark';
+      applyUiPreferences({ theme: next });
+    };
+  }
+
+  // Wire password visibility toggles
+  $$('[data-toggle-pass]').forEach(btn => {
+    const targetId = btn.dataset.togglePass;
+    const input = document.getElementById(targetId);
+    if (!input) return;
+    btn.innerHTML = icon('eye');
+    btn.onclick = () => {
+      const showing = input.type === 'text';
+      input.type = showing ? 'password' : 'text';
+      btn.innerHTML = icon(showing ? 'eye' : 'eyeOff');
+      btn.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+    };
+  });
+
   const mode = document.body.dataset.authMode || (window.location.pathname.endsWith('signup.html') ? 'signup' : 'login');
   const feedback = $('#auth-feedback');
   const form = $('#auth-form');

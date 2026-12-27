@@ -1,2 +1,85 @@
-/* Icon sizing */
-.nav-icon{line-height:1}.stat-icon{line-height:1}
+/* Crisp vector icon sizing and alignment */
+.svg-icon {
+  width: 1em;
+  height: 1em;
+  display: inline-block;
+  vertical-align: -0.15em;
+  flex-shrink: 0;
+}
+
+.nav-icon {
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.nav-icon .svg-icon {
+  width: 17px;
+  height: 17px;
+}
+
+.stat-icon {
+  line-height: 1;
+}
+
+.stat-icon .svg-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.icon-btn .svg-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.btn .svg-icon {
+  width: 14px;
+  height: 14px;
+  vertical-align: middle;
+}
+
+.card-meta .svg-icon {
+  width: 13px;
+  height: 13px;
+  color: var(--muted);
+}
+
+.status .svg-icon {
+  width: 11px;
+  height: 11px;
+}
+
+.check-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--blue-soft);
+  color: var(--blue);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.check-icon.green {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.check-icon.amber {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.check-icon.purple {
+  background: #f3efff;
+  color: #7656c9;
+}
+
+.check-icon .svg-icon {
+  width: 15px;
+  height: 15px;
+}
